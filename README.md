@@ -216,6 +216,32 @@ python -m pytest -q                       # the physics
 PYTHONPATH=src python scripts/figures.py  # the animations
 ```
 
+## Can a Gaussian scene become a physics asset?
+
+Second question this repo answers, with a real engine rather than an argument.
+Full note: [`docs/gaussians-to-physics.md`](docs/gaussians-to-physics.md), raw output:
+[`results/physics.md`](results/physics.md).
+
+A 3DGS scene is a radiance description: means, covariances, opacities. An engine
+wants closed geometry, mass, centre of mass, inertia, friction. The conversion is
+`density field -> iso-surface -> convex decomposition -> exact mass properties`,
+and the measurements say the ranking of what matters is the opposite of what a
+renderer optimises:
+
+| what changes | by how much | measured how |
+|---|---|---|
+| convex decomposition (does the hole survive?) | **yes/no** | ball through a torus: rests on top (z = 0.64) vs falls through (z = 0.14) |
+| exact mass properties | up to **2.4x** wrong inertia | box proxy of a torus: I = 0.696 vs 0.296 |
+| scale calibration (the iso-level) | up to **27x** wrong volume | 1 sigma vs 3 sigma of the same splat |
+| the visual mesh | nothing | settle height identical to 4 decimals for every representation |
+
+Two things worth carrying away. First, **a settle test lies**: every
+representation of a cylinder comes to rest at 0.4999 m, so the check that looks
+obvious cannot see a 1.7x inertia error. Second, **MuJoCo treats a mesh geom as its
+convex hull**, so a perfectly watertight 1152-triangle torus is a solid puck to
+the engine - the fix is decomposition, and decomposition is a statement about which
+contacts exist, not about fidelity.
+
 ## Roadmap
 
 | next | question |
