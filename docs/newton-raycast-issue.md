@@ -1,114 +1,76 @@
-# Ready-to-file issue: cone and barrel raycasts
+# Raycast audit: what is real, what I got wrong, and what is left
 
-Paste the section below into `newton-physics/newton`. Everything in it is
-reproduced by `scripts/audit_newton_raycast.py`; raw output in
-`results/newton-raycast-audit.md`.
-
----
-
-**Title:** `ray_intersect_cone` misses ~22 % of hits; `ray_intersect_cylinder`
-(barrel) returns points that are not on the surface
-
-**Body:**
-
-### Summary
-
-Two defects in `newton/_src/geometry/raycast.py`, found by checking each routine
-against its own implicit surface (a hit point must satisfy `F(x) = 0`) and against
-a brute-force reference (dense sampling of `F` along the ray + bisection).
-
-| primitive | rays | hit/miss disagreements | worst \|t - t_ref\| | off-surface hits | worst residual |
-|---|---|---|---|---|---|
-| cone `r=0.5 hh=0.5` | 4000 | **879 (22.0 %)** | 1.1e-14 | 0 | 7.1e-15 |
-| cylinder `r=0.5 h=0.5` | 4000 | 0 | 1.8e-15 | 0 | 6.7e-16 |
-| barrel `r=0.4 h=0.4 br=1` | 4000 | **333 (8.3 %)** | 8.0e-01 | **223 (5.6 %)** | 3.8e-01 |
-| ellipsoid `0.3/0.5/0.7` | 4000 | 0 | 8.9e-15 | 0 | 2.1e-14 |
-| box `0.5/0.4/0.3` | 4000 | 0 | 1.8e-15 | 0 | 2.8e-16 |
-
-The box, cylinder and ellipsoid are exact to machine precision. The cone and the
-barrel cylinder are not.
-
-### 1. Cone: 21.9 % false misses, no false hits
-
-Over 6000 random rays aimed at a cone: **1312 misses that should have been hits
-(21.9 %), 0 hits that should have been misses.** Every distance the routine does
-report is exact (1.1e-14), so the geometry is right and the *selection* is wrong.
-
-Two failure modes, both visible in a single ray trace:
+Superseded draft: an earlier version of this file reported a 21.9 % cone miss rate
+and 5.6 % off-surface barrel hits. **Both numbers were wrong**, and the reason is
+worth keeping: my referee modelled the *infinite* cone and the *infinite* barrel
+surface, not the truncated solids the engine actually uses. A ray that leaves the
+solid below its base satisfied my `F = 0` and was counted as a missed hit. The
+referee has to be the same set as the code, including the truncation:
 
 ```
-o=[0.134 -0.104 -0.334] d=[0.077 -0.871 -0.485]
-    t_code = -0.4531     t_ref = +0.4531     <- the correct value, with the wrong sign
-o=[-0.744 -0.589 -1.415] d=[-0.81 -0.529 0.255]
-    t_code = -1.0        t_ref = +0.0079     <- reported as a miss
+F_truncated(p) = max( lateral(p), |p_z| - half_height )
 ```
 
-In the lateral-surface branch the routine computes only the *near* root and never
-tests `t >= 0`:
+With that fix the numbers drop by 4x. Lesson: when a test disagrees with the code,
+check the test's definition of the object first.
 
-```python
-t = (-k1 - sqrt(h)) / k2
-y = m1 + t * m2
-if y >= 0.0 and y <= m0:
-    t_hit = t            # t can be negative: a "hit" behind the ray origin
-```
+## Corrected results (4000 random rays each)
 
-`ray_intersect_shape` then discards it (`if t_hit >= 0.0`), so the ray is reported
-as a miss. When the near root falls outside the axial range the far root is never
-tried, which is the second false-miss path.
+| primitive | hit/miss disagreements | worst \|t - t_ref\| | off-surface hits | worst residual |
+|---|---|---|---|---|
+| cone `r=0.5 hh=0.5` | **228 (5.7 %)** | 1.1e-14 | 0 | 7.1e-15 |
+| cylinder `r=0.5 h=0.5` | 0 | 1.8e-15 | 0 | 6.7e-16 |
+| barrel `r=0.4 h=0.4 br=1` | **79 (2.0 %)** | 2.0e-03 | 51 (1.3 %) | 1.3e-04 |
+| ellipsoid `0.3/0.5/0.7` | 0 | 8.9e-15 | 0 | 2.1e-14 |
+| box `0.5/0.4/0.3` | 0 | 1.8e-15 | 0 | 2.8e-16 |
 
-Because a false miss silently removes a shape from a LiDAR scan, a depth image or
-a picking result, this is worse than a wrong normal: there is no artifact to see.
+## The cone is real, and already being fixed
 
-### 2. Barrel cylinder: hits that are not on the surface
+Current `main`: 347 false misses in 6000 rays (5.8 %), zero false hits, every
+reported distance exact to 1e-14 - the selection is wrong, not the geometry.
+
+That is issue **#5814**, and PR **#5815** rewrites the routine. I transcribed the
+PR's version and ran the same harness:
+
+| cone | false misses | false hits | worst \|dt\| | off-surface |
+|---|---|---|---|---|
+| `main` | 347 / 6000 (5.8 %) | 0 | 1.1e-14 | 0 |
+| PR #5815 | **0 / 6000** | 0 | 2.4e-15 | 0 |
+
+So the PR is correct, and this harness is an independent confirmation of it. That
+is a useful comment on the PR, not a new issue - the user was right that this is
+already known work.
+
+## The barrel is the only thing not covered
 
 The barrel path approximates the circular side profile with a truncated ellipsoid
-and applies **one** Newton step (the docstring says so). Measured: 5.6 % of hits
-land off the surface by up to 0.375 in absolute units - not an approximation
-error, a point that is not on the shape. The exact surface is a spindle torus; the
-ellipsoid + 1 Newton step is a different surface.
+plus one Newton step (documented). Measured against the correct truncated solid:
 
-### 3. Proposed tests (the generalisable part)
+* distance error: **2.0e-03** worst case, residual **1.3e-04** - the approximation
+  is good, much better than the docstring's caution implies;
+* but **2.0 % of rays get the hit/miss decision wrong** - grazing rays where the
+  approximated surface sits on the other side of the tangent.
 
-The check that found both is a property, not a golden value, so it applies to
-every primitive in the file:
+No open issue mentions it (the search for `barrel` returns only #5814). If anything
+here is worth filing, it is this, and it is a small thing.
 
-```python
-# for each routine, on random rays:
-t, n = routine(o, d, ...)
-if t >= 0.0:
-    assert abs(F(o + t * d)) <= tol * scale      # the hit is ON the surface
-assert (t >= 0.0) == (reference(o, d, F) >= 0.0) # hit/miss agrees with sampling
-```
+## What to do with this
 
-`F` is the primitive's own implicit function (5 lines each), and the reference is
-dense sampling + bisection - slow, but only used in tests. I am happy to send this
-as `newton/tests/test_raycast_conformance.py` with a small ray generator, if that
-is wanted.
+1. **Do not file the cone.** Comment on #5815 with the before/after table above.
+2. **Offer the conformance test** as `newton/tests/test_raycast_conformance.py`:
+   surface residual + sampling reference, random rays, every primitive. The
+   existing tests are ~8 hand-picked rays per primitive; this is the property that
+   generalises, and it is what would have caught #5814 in CI.
+3. **Barrel**: mention the 2 % hit/miss rate in that test PR rather than opening a
+   third issue.
+4. **Level 3** (exact removal of recomputation) stands and is untouched by this:
+   `map_ray_to_local` recomputes `transform_inverse(geom_to_world)` per (ray,
+   shape), which is ray-independent, so hoisting it is bit-identical.
 
-### 4. Reproduction
+## The honest summary of this exercise
 
-Independent transcription of the five routines plus the two referees, ~300 lines,
-numpy only, no Warp or GPU needed: the script is in the linked gist/repo. Every
-number above comes from it.
-
----
-
-## The three levels, and where this sits
-
-| level | this finding | state |
-|---|---|---|
-| 1. code disagrees with the maths | cone: 21.9 % false misses; barrel: 5.6 % off-surface hits | **measured, reproduced** |
-| 2. a maths property becomes the benchmark | "a hit point satisfies its own surface equation, and the hit set matches sampling" - a conformance suite for all primitives, no golden numbers | **harness written** |
-| 3. speed by removing work already done, exactly | `map_ray_to_local` recomputes `transform_inverse(geom_to_world)` per (ray, shape); it is ray-independent, so hoisting it is bit-identical. Same for `sqrt(br^2 - h^2)` in the barrel path, which is per-shape | **identified, not yet measured** |
-
-The cone defect is the level-1 entry point, and it is the kind that gets merged:
-small, reproducible, no API change, and it comes with the test that proves it.
-
-## Honest note
-
-My first attempt at a fix (try both roots, reject `t < 0`) made the numbers
-*worse* (34 off-surface hits), so the correct formulation is not obvious from
-outside the file - the maintainer's view on the intended branch structure is worth
-having before the patch. What is not in doubt is the measurement: 21.9 % of cone
-hits are lost today.
+Two of my three claims were artefacts of my own referee. The one that survived
+(the cone) was already reported by someone else. The durable output is not the
+bug report - it is the **harness**: a property-based check that validated an open
+PR in one run, and that would catch this class of defect in CI. That is worth more
+than the bug, and it is the thing to offer.

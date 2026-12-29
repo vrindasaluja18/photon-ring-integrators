@@ -206,7 +206,10 @@ def n_box(o, d, size):
 # ------------------------------------------------------------------ surfaces
 
 def F_cone(p, radius, hh):
-    return np.hypot(p[..., 0], p[..., 1]) - radius * (hh - p[..., 2]) / (2 * hh)
+    """Truncated cone: the lateral surface AND the base plane. Testing against the
+    infinite cone instead reports hits below the base that the solid does not have."""
+    lat = np.hypot(p[..., 0], p[..., 1]) - radius * (hh - p[..., 2]) / (2 * hh)
+    return np.maximum(lat, np.abs(p[..., 2]) - hh)
 
 
 def F_cyl(p, r, h):
@@ -214,8 +217,10 @@ def F_cyl(p, r, h):
 
 
 def F_barrel(p, r, h, br):
-    return (np.hypot(p[..., 0], p[..., 1]) - r - np.sqrt(np.maximum(br * br - p[..., 2] ** 2, 0.0))
+    side = (np.hypot(p[..., 0], p[..., 1]) - r
+            - np.sqrt(np.maximum(br * br - p[..., 2] ** 2, 0.0))
             + np.sqrt(br * br - h * h))
+    return np.maximum(side, np.abs(p[..., 2]) - h)
 
 
 def F_ell(p, axes):
