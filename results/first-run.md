@@ -52,6 +52,35 @@ cells are |dE| / |dh|
 | Yoshida-4 | 1 | 4.783783 | 7.936% |
 | Yoshida-4 | 0.25 | 5.196625 | 0.009% |
 
+## 5. Fold crossings accumulate at the critical curve
+
+One ray, walked towards b_c. The deflection diverges logarithmically,
+so the number of half-windings - and the number of sheet changes - grows
+with log(1/(b - b_c)).
+| b/b_c - 1 | fold crossings | steps | det J at the sky |
+|---|---|---|---|
+| 1e-02 | 4 | 6,434 | +2.03e+06 |
+| 1e-03 | 5 | 6,450 | -5.14e+06 |
+| 1e-04 | 5 | 6,466 | -1.39e+08 |
+| 1e-05 | 6 | 6,481 | +2.04e+09 |
+| 1e-06 | 6 | 6,491 | +1.05e+09 |
+
+## 6. Injectivity: does the lens resolve the sky, or duplicate it?
+
+`resolved` is the fraction of neighbouring screen pixels that still land
+in different texels of the sky. `free` is the same camera with M = 0, so
+the drop in `free` marks exactly one pixel per texel.
+| texel (rad) | resolved, free | resolved, lensed | extra images |
+|---|---|---|---|
+| 1e-07 | 1.00 | 1.00 | 0 |
+| 4e-07 | 1.00 | 1.00 | 0 |
+| 2e-06 | 1.00 | 1.00 | 0 |
+| 9e-06 | 1.00 | 1.00 | 0 |
+| 4e-05 | 1.00 | 1.00 | 0 |
+| 2e-04 | 0.00 | 1.00 | 0 |
+| 8e-04 | 0.00 | 1.00 | 0 |
+| 4e-03 | 0.00 | 0.82 | 0 |
+
 ## what these numbers say
 
 - All three integrators converge to the reference curve, at the orders they should: RK4 ~4, Verlet-2 ~2, Yoshida-4 ~4.

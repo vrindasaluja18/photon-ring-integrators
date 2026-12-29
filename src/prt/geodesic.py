@@ -37,6 +37,17 @@ def initial_conditions(b: float, D: float = 800.0):
     return x0, v0
 
 
+def initial_conditions_pinhole(theta: float, D: float = 800.0):
+    """Pinhole camera at (-D, 0, 0) looking along +x, ray at screen angle theta.
+
+    Impact parameter b = D sin(theta). Distinct screen angles give distinct
+    directions even with no mass, which the orthographic camera does not.
+    """
+    x0 = np.array([-D, 0.0, 0.0])
+    v0 = np.array([np.cos(theta), np.sin(theta), 0.0])
+    return x0, v0
+
+
 def conserved(x, v, m: float = M):
     h = np.linalg.norm(np.cross(x, v))
     r = np.linalg.norm(x)
@@ -61,25 +72,25 @@ def _stop(x, v, D, r_stop):
     return r < r_stop or (r > D and np.dot(x, v) > 0.0)
 
 
-def integrate_rk4(b, dt, D=800.0, lam_max=2.0e5, record_every=0):
+def integrate_rk4(b, dt, D=800.0, lam_max=2.0e5, record_every=0, m: float = M):
     """Classic fixed-step RK4 on (x, v).  Not symplectic."""
     x, v = initial_conditions(b, D)
-    h, _ = conserved(x, v)
+    h, _ = conserved(x, v, m)
     lam = 0.0
     n = 0
     trace = []
     while not _stop(x, v, D, R_HORIZON) and lam < lam_max:
-        k1x, k1v = v, accel(x, h)
-        k2x, k2v = v + 0.5 * dt * k1v, accel(x + 0.5 * dt * k1x, h)
-        k3x, k3v = v + 0.5 * dt * k2v, accel(x + 0.5 * dt * k2x, h)
-        k4x, k4v = v + dt * k3v, accel(x + dt * k3x, h)
+        k1x, k1v = v, accel(x, h, m)
+        k2x, k2v = v + 0.5 * dt * k1v, accel(x + 0.5 * dt * k1x, h, m)
+        k3x, k3v = v + 0.5 * dt * k2v, accel(x + 0.5 * dt * k2x, h, m)
+        k4x, k4v = v + dt * k3v, accel(x + dt * k3x, h, m)
         x = x + dt / 6.0 * (k1x + 2 * k2x + 2 * k3x + k4x)
         v = v + dt / 6.0 * (k1v + 2 * k2v + 2 * k3v + k4v)
         lam += dt
         n += 1
         if record_every and n % record_every == 0:
-            trace.append((lam, *conserved(x, v)))
-    return _pack(x, v, b, n, lam, trace)
+            trace.append((lam, *conserved(x, v, m)))
+    return _pack(x, v, b, n, lam, trace, m)
 
 
 def integrate_verlet(b, dt, D=800.0, lam_max=2.0e5, record_every=0):
@@ -105,11 +116,11 @@ W1 = 1.0 / (2.0 - _CBRT2)
 W0 = -_CBRT2 / (2.0 - _CBRT2)
 
 
-def _yoshida_step(x, v, h, dt):
+def _yoshida_step(x, v, h, dt, m: float = M):
     """4th-order symplectic composition of three Verlet steps (Yoshida triple jump)."""
-    x, v = _step("verlet", x, v, h, W1 * dt)
-    x, v = _step("verlet", x, v, h, W0 * dt)
-    x, v = _step("verlet", x, v, h, W1 * dt)
+    x, v = _step("verlet", x, v, h, W1 * dt, m)
+    x, v = _step("verlet", x, v, h, W0 * dt, m)
+    x, v = _step("verlet", x, v, h, W1 * dt, m)
     return x, v
 
 
@@ -125,6 +136,18 @@ def integrate_yoshida(b, dt, D=800.0, lam_max=2.0e5, record_every=0):
         if record_every and n % record_every == 0:
             trace.append((lam, *conserved(x, v)))
     return _pack(x, v, b, n, lam, trace)
+
+
+def integrate_from(x0, v0, dt=0.5, D=800.0, lam_max=2.0e5, m: float = M, method="rk4"):
+    """Integrate a ray from an arbitrary state. Used by the pinhole camera."""
+    x, v = np.array(x0, float), np.array(v0, float)
+    h, _ = conserved(x, v, m)
+    lam, n = 0.0, 0
+    while not _stop(x, v, D, R_HORIZON) and lam < lam_max:
+        x, v = _step(method, x, v, h, dt, m)
+        lam += dt
+        n += 1
+    return _pack(x, v, h, n, lam, [], m)
 
 
 def integrate_reference(b, D=800.0, rtol=1e-12):
@@ -149,8 +172,8 @@ def integrate_reference(b, D=800.0, rtol=1e-12):
     return _pack(y[:3], y[3:], b, sol.y.shape[1], sol.t[-1], [])
 
 
-def _pack(x, v, b, n, lam, trace):
-    h, e = conserved(x, v)
+def _pack(x, v, b, n, lam, trace, m: float = M):
+    h, e = conserved(x, v, m)
     r = np.linalg.norm(x)
     if r < R_HORIZON:
         status = "captured"
@@ -193,16 +216,16 @@ def critical_impact_parameter(integrator, dt, lo=4.0, hi=8.0, tol=1e-4, **kw):
     return 0.5 * (lo + hi)
 
 
-def _step(method, x, v, h, dt):
+def _step(method, x, v, h, dt, m: float = M):
     if method == "verlet":
         v = v + 0.5 * dt * accel(x, h)
         x = x + dt * v
         v = v + 0.5 * dt * accel(x, h)
     elif method == "rk4":
-        k1x, k1v = v, accel(x, h)
-        k2x, k2v = v + 0.5 * dt * k1v, accel(x + 0.5 * dt * k1x, h)
-        k3x, k3v = v + 0.5 * dt * k2v, accel(x + 0.5 * dt * k2x, h)
-        k4x, k4v = v + dt * k3v, accel(x + dt * k3x, h)
+        k1x, k1v = v, accel(x, h, m)
+        k2x, k2v = v + 0.5 * dt * k1v, accel(x + 0.5 * dt * k1x, h, m)
+        k3x, k3v = v + 0.5 * dt * k2v, accel(x + 0.5 * dt * k2x, h, m)
+        k4x, k4v = v + dt * k3v, accel(x + dt * k3x, h, m)
         x = x + dt / 6.0 * (k1x + 2 * k2x + 2 * k3x + k4x)
         v = v + dt / 6.0 * (k1v + 2 * k2v + 2 * k3v + k4v)
     else:
@@ -210,13 +233,13 @@ def _step(method, x, v, h, dt):
     return x, v
 
 
-def propagate(method, x0, v0, dt, lam_end):
+def propagate(method, x0, v0, dt, lam_end, m: float = M):
     """Fixed affine length: exactly lam_end (integer number of steps)."""
     x, v = np.array(x0, float), np.array(v0, float)
-    h, _ = conserved(x, v)
+    h, _ = conserved(x, v, m)
     n = int(round(lam_end / dt))
     for _ in range(n):
-        x, v = _step(method, x, v, h, dt)
+        x, v = _step(method, x, v, h, dt, m)
     return x, v
 
 

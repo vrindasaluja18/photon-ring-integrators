@@ -9,6 +9,8 @@ from __future__ import annotations
 import numpy as np
 
 from . import geodesic as g
+from . import tangent
+from .injectivity import audit as injectivity_audit
 
 INTEGRATORS = (
     ("RK4", g.integrate_rk4),
@@ -93,6 +95,37 @@ def shadow():
     table(["integrator", "dt", "measured b_c", "relative error"], rows)
 
 
+def folds():
+    hdr("5. Fold crossings accumulate at the critical curve")
+    print("One ray, walked towards b_c. The deflection diverges logarithmically,")
+    print("so the number of half-windings - and the number of sheet changes - grows")
+    print("with log(1/(b - b_c)).")
+    rows = []
+    for eps in (1e-2, 1e-3, 1e-4, 1e-5, 1e-6):
+        b = g.B_CRIT * (1 + eps)
+        r = tangent.ray_differential(b, dt=0.25, lam_max=4e6)
+        rows.append([f"{eps:.0e}", f"{r['folds']}", f"{r['steps']:,}", f"{r['detJ']:+.2e}"])
+    table(["b/b_c - 1", "fold crossings", "steps", "det J at the sky"], rows)
+
+
+def injectivity():
+    hdr("6. Injectivity: does the lens resolve the sky, or duplicate it?")
+    print("`resolved` is the fraction of neighbouring screen pixels that still land")
+    print("in different texels of the sky. `free` is the same camera with M = 0, so")
+    print("the drop in `free` marks exactly one pixel per texel.")
+    flat = injectivity_audit(n=120, dt=1.0, mode="linear", m=0.0)
+    lens = injectivity_audit(n=120, dt=1.0, mode="linear", m=1.0)
+    rows = []
+    for i in range(len(flat["texels"])):
+        tx = flat["texels"][i]
+        if i % 3:
+            continue
+        rows.append([f"{tx:.0e}", f"{flat['resolved_fraction'][i]:.2f}",
+                     f"{lens['resolved_fraction'][i]:.2f}",
+                     f"{lens['far_collisions'][i]:d}"])
+    table(["texel (rad)", "resolved, free", "resolved, lensed", "extra images"], rows)
+
+
 def main():
     print("# photon-ring-integrators — first run")
     print()
@@ -102,6 +135,8 @@ def main():
     conservation()
     liouville()
     shadow()
+    folds()
+    injectivity()
     print("\n## what these numbers say\n")
     print("- All three integrators converge to the reference curve, at the "
           "orders they should: RK4 ~4, Verlet-2 ~2, Yoshida-4 ~4.")
