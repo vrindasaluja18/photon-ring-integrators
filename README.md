@@ -1,6 +1,10 @@
 <h1 align="center">photon-ring-integrators</h1>
 
 <p align="center">
+<b>Vrinda Saluja</b> &nbsp;·&nbsp; <a href="https://github.com/vrindasaluja18">@vrindasaluja18</a> &nbsp;·&nbsp; 2026
+</p>
+
+<p align="center">
 <a href="#tests"><img src="https://img.shields.io/badge/tests-22%20closed--form-brightgreen?style=flat-square" alt="tests"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="license"></a>
 <a href="#the-two-objects"><img src="https://img.shields.io/badge/integrators-4%20compared-00aaff?style=flat-square" alt="integrators"></a>
@@ -206,6 +210,13 @@ python -m pytest -q      # 22 passed
 Every claim above is pinned: convergence orders, roundoff conservation for the symplectic pair,
 `det J = 1` in free space, tangent-vs-finite-difference agreement, `b_c = 3 sqrt(3)`, capture vs
 escape on either side of the shadow, and the injectivity calibration.
+
+## Read this first
+
+* [`docs/explained.md`](docs/explained.md) - the whole project from scratch, with the maths, for someone who has not seen any of it
+* [`docs/design.md`](docs/design.md) - the system design: modules, interfaces, invariants, decisions, failure modes
+* [`docs/inherited-from-caustic.md`](docs/inherited-from-caustic.md) - what was borrowed and what was refused
+* [`docs/gaussians-to-physics.md`](docs/gaussians-to-physics.md) - the physics-engine question
 
 ## Reproduce
 

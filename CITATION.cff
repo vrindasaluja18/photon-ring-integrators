@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+authors:
+  - family-names: "Saluja"
+    given-names: "Vrinda"
+    alias: "vrindasaluja18"
+    website: "https://github.com/vrindasaluja18"
+title: "photon-ring-integrators: ray differentials, caustic folds, and the cost of turning Gaussian scenes into physics"
+version: 0.2.0
+date-released: 2026-12-29
+url: "https://github.com/vrindasaluja18/photon-ring-integrators"
+license: MIT
+repository-code: "https://github.com/vrindasaluja18/photon-ring-integrators"
+keywords:
+  - general relativity
+  - ray tracing
+  - ray differentials
+  - caustics
+  - symplectic integrators
+  - gaussian splatting
+  - physics simulation
