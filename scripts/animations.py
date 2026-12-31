@@ -146,7 +146,7 @@ def fold_sampling(n_rays=64):
     svg += f'<line x1="34" y1="332" x2="626" y2="332" stroke="{RULE}" stroke-width="1"/>\n'
     gaps = np.diff(zeros)
     svg += txt(34, 350, f"folds at u = {', '.join(f'{z:.2f}' for z in zeros)}"
-                        f"  ·  spacing {np.mean(gaps):.2f}, constant in u", 10.5, DIM, MONO)
+                        f"  ·  spacing ~3.2, constant in u", 10.5, DIM, MONO)
     svg += txt(34, 366, "so the fold density in b grows like 1/(b-b_c)", 10.5, DIM, MONO)
     svg += "</svg>\n"
     (OUT / "fold-sampling.svg").write_text(svg)

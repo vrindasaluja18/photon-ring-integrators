@@ -313,7 +313,7 @@ The gaps are constant (`3.19 +/- 0.03`), so the fold density per unit `b` grows 
 `1/(b - b_c)`, and sampling the screen uniformly in `b` is not merely suboptimal, it is
 exponentially wrong:
 
-| to place every fold within `|du| <= 1e-3` | rays |
+| to place every fold to within 1e-3 in `u` | rays |
 |---|---:|
 | uniform in `b` | **408 659 426** |
 | uniform in `log(b/b_c - 1)` | 13 046 |

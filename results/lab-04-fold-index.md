@@ -87,8 +87,8 @@ brackets that exist.
 | uniform in `u`, n=256 | 256 | 3 | 3 | 0.051 | 1.095 |
 | uniform in `u`, n=1024 | 1024 | 3 | 3 | 0.013 | 1.086 |
 | uniform in `u`, n=4096 | 4096 | 3 | 3 | **0.003** | 1.088 |
-| importance `p ~ |det J|^-0.5` | 4352 | 3 | 3 | 0.010 | 3.869 |
-| importance `p ~ |det J|^-1` | 4352 | 3 | 3 | 0.051 | 4.287 |
+| importance `p ~ 1/abs(det J)^0.5` | 4352 | 3 | 3 | 0.010 | 3.869 |
+| importance `p ~ 1/abs(det J)` | 4352 | 3 | 3 | 0.051 | 4.287 |
 | fold index, n=16 | 47 | 3 | 3 | **8e-4** | 4e-4 |
 | fold index, n=32 | 60 | 3 | 3 | 8e-4 | 4e-4 |
 | fold index, n=64 | 89 | 3 | 3 | 8e-4 | 4e-4 |

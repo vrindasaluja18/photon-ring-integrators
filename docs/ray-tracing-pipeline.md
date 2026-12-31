@@ -187,8 +187,8 @@ and the measured versions of the same comparison, at equal budgets:
 | uniform in `b` | 4096 | 3 | 0.689 | 3.84 |
 | uniform in `u` | 64 | **3** | **0.21** | **1.09** |
 | uniform in `u` | 4096 | 3 | **0.003** | 1.09 |
-| importance `p ~ |detJ|^-0.5` | 4352 | 3 | 0.010 | 3.87 |
-| importance `p ~ |detJ|^-1` | 4352 | 3 | 0.051 | 4.29 |
+| importance `p ~ 1/abs(det J)^0.5` | 4352 | 3 | 0.010 | 3.87 |
+| importance `p ~ 1/abs(det J)` | 4352 | 3 | 0.051 | 4.29 |
 | fold index, `n = 16` | 47 | 3 | 8e-4 | 4e-4 |
 
 Three readings, and the second and third are the interesting ones.
