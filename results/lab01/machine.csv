@@ -1,0 +1,7 @@
+key,value
+cpu,unknown
+logical_cpus,4
+numpy,2.5.5
+numba,0.68.1
+python,3.13.15
+cores_per_socket_x_threads,see lscpu

@@ -311,8 +311,11 @@ def _accel_rows(x, h, m=M):
     return (c[:, None] * x) / _pow(r, 5)[:, None]
 
 
-def integrate_many(b, dt, D=800.0, lam_max=2.0e5, m=M, out=None):
+def integrate_many(b, dt, D=800.0, lam_max=2.0e5, m=M, out=None, backend="numpy"):
     """Trace a bundle of rays that all start at x = (-D, b, 0) moving in +x.
+
+    `backend` selects the kernel: `"numpy"` (default, the reference) or
+    `"numba"` if it is installed. See :mod:`prt.backends`.
 
     `b` may be a scalar or an array; one RK4 trajectory is advanced per entry.
     The arithmetic is the same expression tree as :func:`integrate_rk4`, so the
@@ -341,6 +344,14 @@ def integrate_many(b, dt, D=800.0, lam_max=2.0e5, m=M, out=None):
         Struct-of-arrays with keys x (n,3), v (n,3), h (n,), E (n,),
         steps (n,), lam (n,), status (n,) int8 - see `prt.STATUS_NAMES`.
     """
+    if backend != "numpy":
+        from .backends import get
+
+        return get(backend)(b, dt, D=D, lam_max=lam_max, m=m, out=out)
+    return _integrate_many_numpy(b, dt, D=D, lam_max=lam_max, m=m, out=out)
+
+
+def _integrate_many_numpy(b, dt, D=800.0, lam_max=2.0e5, m=M, out=None):
     if dt <= 0.0:
         raise ValueError(f"dt must be positive, got {dt!r}")
     b_arr = np.atleast_1d(np.asarray(b, dtype=np.float64))

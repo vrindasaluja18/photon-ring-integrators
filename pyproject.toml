@@ -30,12 +30,18 @@ classifiers = [
 
 [project.optional-dependencies]
 scipy = ["scipy>=1.10"]          # integrate_reference, injectivity, shape
-dev = ["scipy>=1.10", "pytest>=8", "hypothesis>=6", "ruff>=0.6", "mypy>=1.10"]
+fast = ["numba>=0.59"]           # backend="numba"
+lab = ["numba>=0.59", "matplotlib>=3.8"]   # python lab/lab01_batching.py
+dev = [
+    "scipy>=1.10", "numba>=0.59", "matplotlib>=3.8",
+    "pytest>=8", "hypothesis>=6", "ruff>=0.6", "mypy>=1.10",
+]
 
 [project.urls]
 Homepage = "https://github.com/vrindasaluja18/photon-ring-integrators"
 Documentation = "https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/docs/explained.md"
 Results = "https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/first-run.md"
+Lab = "https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-01-batching.md"
 Issues = "https://github.com/vrindasaluja18/photon-ring-integrators/issues"
 
 [tool.setuptools]
