@@ -11,6 +11,7 @@ Three questions, one codebase:
 |---|---|---|
 | which integrator should a GRRT code use? | `python -m prt.bench` | six tables in `results/` |
 | what does the lens map do to an image? | `prt.tangent`, `prt.injectivity` | `det J`, fold counts, collision curves |
+| where are the folds, and what does finding them cost? | `prt.foldtree`, `prt.sheets` | fold positions, ray budget, sheet labels |
 | can a reconstructed scene drive a physics engine? | `prt.shape`, `scripts/physics_study.py` | mass properties, MuJoCo runs |
 
 The unifying object is **a map and its derivative**. Everything is either a way to
@@ -81,6 +82,11 @@ straight into a table or a plot, and a dict is the least ceremony that allows th
 
 | invariant | why it matters | test |
 |---|---|---|
+| the batched `det J` is the scalar `det J` | one library, one answer | `test_batched_det_j_matches_the_scalar_path` |
+| a reported fold is bracketed by opposite signs | IVT, not a heuristic | `test_every_bracket_is_a_certificate` |
+| `det J(b; m) = det J(b/m; 1)` | instancing, with zero rays | `test_mass_instancing_is_exact` |
+| a straight ray sweeps exactly `pi` | the calibration for `winding` | `test_a_straight_ray_sweeps_exactly_pi` |
+| the sheet label equals the fold count outside | a label, not a guess | `test_sheet_index_agrees_with_the_fold_index` |
 | `b_c = 3√3` recovered to 0.1% | the geometry is right at all | `test_shadow_edge_matches_three_root_three` |
 | `det J = 1` exactly when `M = 0` | calibration of the derivative | `test_free_space_footprint_is_identity` |
 | tangent map agrees with finite differences | two independent methods, not one | `test_tangent_propagation_matches_finite_differences` |
@@ -90,7 +96,7 @@ straight into a table or a plot, and a dict is the least ceremony that allows th
 | hull volume is finite and positive | QHull triangle order is not guaranteed | `test_hull_orientation_is_fixed` |
 | no lens => no collisions | the audit's ruler | `test_free_space_has_no_extra_images` |
 
-31 tests, all closed-form or cross-method. None of them is a snapshot of a number
+82 tests, all closed-form or cross-method. None of them is a snapshot of a number
 that "looked right".
 
 ## 5. Failure modes we have actually hit
@@ -119,6 +125,9 @@ axis is worse than no test, so it was deleted rather than patched into passing.
 | mass properties | exact tetrahedra | Monte Carlo sampling | exact answers make the representation error the only error |
 | box proxy | min-volume over hull normals | PCA | PCA is ill-conditioned on isotropic clouds |
 | figure generation | precompute paths, reveal frames | integrate per frame | cost is physics, not rendering |
+| fold search | adaptive bisection in `u` | a uniform grid in `b` | measured: 41 rays against 4.1e8, `results/lab-04-fold-index.md` |
+| fold enclosure | `[min, max]` of the samples, called an enclosure | a certified interval bound | the cheap one is honest if the lab measures completeness; the expensive one is not built |
+| README animations | generated SVGs from library numbers | hand-drawn | a picture that can drift from the code is a bug |
 | CI | workflow file prepared | none | blocked by token scope, tracked as issue #4 |
 
 ## 7. Testing strategy, four layers
@@ -145,4 +154,6 @@ filtering. Each has an issue (#1, #5, ...) and none is half-implemented in `src/
 * **new representation** - implement `fn(points) -> dict(volume, com, inertia, ...)`
   next to `hull_properties`; the study script takes it as a string.
 * **Kerr** - `geodesic.py` is the only file that knows the metric; everything
-  downstream consumes rays.
+  downstream consumes rays. The fold index becomes two-dimensional: `foldtree._levels`
+  and `foldtree.query` are the two functions that assume one parameter, and the
+  enclosure has to become a box in `(theta_x, theta_y)`.

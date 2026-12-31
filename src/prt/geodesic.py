@@ -31,6 +31,7 @@ __all__ = [
     "integrate_rk4", "integrate_verlet", "integrate_yoshida", "integrate_reference",
     "integrate_from", "integrate_many",
     "deflection", "critical_impact_parameter", "propagate", "phase_space_volume",
+    "path", "winding",
 ]
 
 M = 1.0
@@ -223,13 +224,88 @@ def deflection(res):
     return float(np.arccos(np.clip(np.dot(v0, v1), -1.0, 1.0)))
 
 
-def winding(res):
-    """Total angle swept in the orbital plane, in radians (2*pi per full lap)."""
-    x, v = res["x"], res["v"]
-    tr = res["trace"]
-    if len(tr) == 0:
-        return float("nan")
-    return float("nan")  # populated by metrics.winding_from_path
+def _swept(P, axis):
+    """Signed angle swept by consecutive position vectors, summed."""
+    a, b = P[:-1], P[1:]
+    na, nb = _norm(a), _norm(b)
+    sin = np.sum(a * np.cross(b, axis), axis=1) / (na * nb)
+    cos = np.sum(a * b, axis=1) / (na * nb)
+    return float(np.sum(np.arctan2(sin, cos)))
+
+
+def _angle(u, v, axis):
+    """Signed angle from u to v about `axis`, in (-pi, pi]."""
+    sin = np.dot(np.cross(u, v), axis)
+    cos = np.dot(u, v)
+    return float(np.arctan2(sin, cos))
+
+
+def winding(ray):
+    """Total angle swept about the hole, in radians, legs from infinity included.
+
+    `ray` is either the dict returned by :func:`path` (positions plus the two end
+    velocities) or a bare (n,3) array of positions.
+
+    A ray that is not bent sweeps exactly `pi`, so
+
+        swept = pi + deflection,     sheets = (swept - pi) / 2 pi
+
+    and `sheets` is the winding number: 0 for the primary image, 1 for the first
+    photon ring, and so on. That integer is the label that decides whether two
+    rays landing on the same sky point are *the same image* or *two images* - the
+    question :mod:`prt.injectivity` asks but cannot answer on its own.
+
+    The total turn is `pi + deflection` only while the deflection is below `pi`;
+    `deflection()` is an arccos, so once a ray turns past half a circle it reports
+    `2 pi - alpha` instead of `alpha`. The swept angle here does not wrap, which is
+    the point: a ray that winds has to be distinguishable from one that does not.
+
+    The two straight legs are not optional. A path that starts at r = 800 and
+    ends at r = 800 sweeps `pi - 2 atan(b/D)` in a vacuum, which for `b = 6` and
+    `D = 800` is 0.015 rad short of `pi` - the same size as the deflection itself
+    at `b = 20`. Measured on the raw path, every sheet index would be off by a
+    fraction of a turn, and the error would be largest exactly where the sheets
+    matter.
+    """
+    if isinstance(ray, dict):
+        P = np.asarray(ray["P"], dtype=np.float64)
+        v0, v1 = ray["v0"], ray["v1"]
+    else:
+        P, v0, v1 = np.asarray(ray, dtype=np.float64), None, None
+    if P.ndim != 2 or P.shape[0] < 2:
+        raise ValueError("winding() needs at least two positions")
+    axis = np.cross(P[0], P[1])
+    n = _norm(axis)
+    if n == 0.0:
+        return float("nan")          # radial ray: no orbital plane
+    axis = axis / n
+    total = _swept(P, axis)
+    if v0 is not None:
+        total += _angle(-v0, P[0], axis) + _angle(P[-1], v1, axis)
+    return total
+
+
+def path(b, dt=0.25, D=800.0, lam_max=2.0e5, m: float = M, stride=1):
+    """One ray's positions, with the two end velocities: the input `winding` needs.
+
+    `stride` keeps every k-th point. It costs accuracy in the swept angle only
+    where the ray turns quickly, i.e. near the photon sphere, so the default
+    keeps every step.
+    """
+    x, v = initial_conditions(b, D)
+    h, _ = conserved(x, v, m)
+    v_start = v.copy()
+    out = [x.copy()]
+    lam, n = 0.0, 0
+    while not _stop(x, v, D, R_HORIZON) and lam < lam_max:
+        x, v = _step("rk4", x, v, h, dt, m)
+        lam += dt
+        n += 1
+        if n % stride == 0:
+            out.append(x.copy())
+    out.append(x.copy())
+    return dict(P=np.array(out), v0=v_start, v1=v.copy(), steps=n, lam=lam,
+                captured=bool(_norm(x) < R_HORIZON), b=b)
 
 
 def critical_impact_parameter(integrator, dt, lo=4.0, hi=8.0, tol=1e-4, **kw):

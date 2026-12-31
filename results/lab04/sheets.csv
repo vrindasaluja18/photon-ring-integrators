@@ -1,0 +1,7 @@
+texel,adjacent_pairs,adjacent_same_sheet,adjacent_diff_sheet,far_pairs,far_same_sheet,far_diff_sheet
+1e-04,0,0,0,0,0,0
+2e-04,0,0,0,0,0,0
+4e-04,0,0,0,0,0,0
+8e-04,0,0,0,0,0,0
+2e-03,2,2,0,0,0,0
+4e-03,58,58,0,1,1,0

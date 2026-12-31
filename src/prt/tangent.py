@@ -25,8 +25,9 @@ from __future__ import annotations
 import numpy as np
 
 from . import geodesic as g
+from ._types import CAPTURED, ESCAPED, TRUNCATED
 
-__all__ = ["ray_differential", "lyapunov_qr"]
+__all__ = ["ray_differential", "ray_differential_many", "lyapunov_qr"]
 
 
 def _accel_jacobian(x, h, m: float = 1.0):
@@ -161,3 +162,165 @@ def lyapunov_qr(b, dt=0.25, D=800.0, lam_max=2.0e5, m: float = 1.0, n_vec=4):
 
     return dict(b=b, exponents=acc / max(lam, 1e-12), sum_log=float(np.sum(acc)),
                 died=died, steps=n, lam=lam)
+
+
+# ------------------------------------------------------------ batched kernel
+def _cross_rows(a, b):
+    """`np.cross` for (n,3) rows, without numpy's moveaxis machinery.
+
+    Same three products and the same two subtractions as numpy's own 3-vector
+    formula, so the values are identical; numpy's generic path costs 4x more
+    because it transposes the axes of both operands first.
+    """
+    out = np.empty_like(a)
+    out[:, 0] = a[:, 1] * b[:, 2] - a[:, 2] * b[:, 1]
+    out[:, 1] = a[:, 2] * b[:, 0] - a[:, 0] * b[:, 2]
+    out[:, 2] = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
+    return out
+
+
+def _det_rows(W):
+    """`np.linalg.det` for a stack of 2x2 matrices: the closed form, no LU."""
+    return W[:, 0, 0] * W[:, 1, 1] - W[:, 0, 1] * W[:, 1, 0]
+
+
+def _sky_basis_rows(v):
+    """`_sky_basis` for a stack of directions, same branch rule per row."""
+    nrm = np.linalg.norm(v, axis=1, keepdims=True)
+    n = v / nrm
+    tmp = np.zeros_like(n)
+    tmp[:, 2] = 1.0
+    tmp[np.abs(n[:, 2]) > 0.9] = (0.0, 1.0, 0.0)
+    e1 = _cross_rows(tmp, n)
+    e1 /= np.linalg.norm(e1, axis=1, keepdims=True)
+    e2 = _cross_rows(n, e1)
+    return e1, e2
+
+
+def _screen_jacobian_rows(dV, e1, e2):
+    """2x2 map from the two screen tangents to the (e1, e2) sky basis."""
+    W = np.empty((dV.shape[0], 2, 2))
+    W[:, 0, 0] = np.sum(dV[:, :, 0] * e1, axis=1)
+    W[:, 0, 1] = np.sum(dV[:, :, 1] * e1, axis=1)
+    W[:, 1, 0] = np.sum(dV[:, :, 0] * e2, axis=1)
+    W[:, 1, 1] = np.sum(dV[:, :, 1] * e2, axis=1)
+    return W
+
+
+def _contract3(a, B):
+    """(n,3) . (n,3,k) -> (n,k): the transpose of a tangent column stack."""
+    return (a[:, 0:1] * B[:, 0, :] + a[:, 1:2] * B[:, 1, :] + a[:, 2:3] * B[:, 2, :])
+
+
+def _tangent_rhs_rows(x, v, h, dX, dV, m: float = 1.0):
+    """Row-wise `_rhs`: the tangent part only, since x and v step elsewhere.
+
+    `A @ dX` is evaluated as `c * (dX/r^5 - 5 x (x . dX)/r^7)` rather than by
+    forming the 3x3 `A` first. Same algebra, but it keeps the per-step working
+    set at (n,3,2) instead of allocating an (n,3,3) matrix four times per step.
+    """
+    r = np.linalg.norm(x, axis=1)
+    r5 = g._pow(r, 5)
+    r7 = g._pow(r, 7)
+    c = (-3.0 * m) * (h * h)
+    L = _cross_rows(x, v)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        dh = (_contract3(_cross_rows(v, L), dX) + _contract3(_cross_rows(L, x), dV)) / h[:, None]
+    dh = np.where(h[:, None] > 0.0, dh, 0.0)
+    dh_force = (-6.0 * m * h / r5)[:, None] * x
+    xd = _contract3(x, dX)
+    return (c[:, None, None] * (dX / r5[:, None, None]
+                                - 5.0 * x[:, :, None] * (xd / r7[:, None])[:, None, :])
+            + dh_force[:, :, None] * dh[:, None, :])
+
+
+def ray_differential_many(b, dt=0.25, D=800.0, lam_max=2.0e5, m: float = 1.0):
+    """`ray_differential` for a bundle: the same equations, one row per ray.
+
+    The scalar version costs ~2.4 s per ray because a near-critical ray takes
+    ~6 400 steps and each step pays numpy's small-array overhead four times
+    over. That is fine for one ray and impossible for a scan, and a scan is what
+    a fold detector does. Here the loop is over *steps* instead of over rays, so
+    the per-step cost is amortised across the whole bundle and rays that finish
+    early are compacted out exactly as in `integrate_many`.
+
+    Returns a struct-of-arrays: `detJ` (n,), `W` (n,2,2), `folds` (n,),
+    `steps` (n,), `lam` (n,), `status` (n,) and `captured` (n,). `folds` counts
+    sign changes of det J *along the ray*, as in the scalar function; `detJ` is
+    the value at the sky.
+    """
+    if dt <= 0.0:
+        raise ValueError(f"dt must be positive, got {dt!r}")
+    b_arr = np.atleast_1d(np.asarray(b, dtype=np.float64))
+    n = b_arr.size
+
+    x = np.zeros((n, 3))
+    v = np.zeros((n, 3))
+    x[:, 0] = -D
+    x[:, 1] = b_arr
+    v[:, 0] = 1.0
+    dX = np.zeros((n, 3, 2))
+    dV = np.zeros((n, 3, 2))
+    dV[:, 1, 0] = 1.0
+    dV[:, 2, 1] = 1.0
+
+    h = g._norm(_cross_rows(x, v))
+    steps = np.zeros(n, dtype=np.int64)
+    lam = np.zeros(n)
+    folds = np.zeros(n, dtype=np.int64)
+    det = np.zeros(n)
+    prev = np.zeros(n)
+    seen = np.zeros(n, dtype=bool)
+    active = np.ones(n, dtype=bool)
+    elapsed = 0.0
+
+    while elapsed < lam_max:
+        ia = np.flatnonzero(active)
+        if ia.size == 0:
+            break
+        xa, va, ha, Xa, Va = x[ia], v[ia], h[ia], dX[ia], dV[ia]
+
+        k1v = g._accel_rows(xa, ha, m)
+        k1V = _tangent_rhs_rows(xa, va, ha, Xa, Va, m)
+        x2, v2 = xa + 0.5 * dt * va, va + 0.5 * dt * k1v
+        X2, V2 = Xa + 0.5 * dt * Va, Va + 0.5 * dt * k1V
+        k2v = g._accel_rows(x2, ha, m)
+        k2V = _tangent_rhs_rows(x2, v2, ha, X2, V2, m)
+        x3, v3 = xa + 0.5 * dt * v2, va + 0.5 * dt * k2v
+        X3, V3 = Xa + 0.5 * dt * V2, Va + 0.5 * dt * k2V
+        k3v = g._accel_rows(x3, ha, m)
+        k3V = _tangent_rhs_rows(x3, v3, ha, X3, V3, m)
+        x4, v4 = xa + dt * v3, va + dt * k3v
+        X4, V4 = Xa + dt * V3, Va + dt * k3V
+        k4v = g._accel_rows(x4, ha, m)
+        k4V = _tangent_rhs_rows(x4, v4, ha, X4, V4, m)
+
+        x[ia] = xa + dt / 6.0 * (va + 2 * v2 + 2 * v3 + v4)
+        v[ia] = va + dt / 6.0 * (k1v + 2 * k2v + 2 * k3v + k4v)
+        dX[ia] = Xa + dt / 6.0 * (Va + 2 * V2 + 2 * V3 + V4)
+        dV[ia] = Va + dt / 6.0 * (k1V + 2 * k2V + 2 * k3V + k4V)
+        elapsed += dt
+        steps[ia] += 1
+        lam[ia] += dt
+
+        e1, e2 = _sky_basis_rows(v[ia])
+        d = _det_rows(_screen_jacobian_rows(dV[ia], e1, e2))
+        folds[ia] += np.where(seen[ia], (d * prev[ia]) < 0.0, False)
+        prev[ia] = d
+        seen[ia] = True
+
+        r = g._norm(x[ia])
+        done = (r < g.R_HORIZON) | ((r > D) & (np.sum(x[ia] * v[ia], axis=1) > 0.0))
+        active[ia[done]] = False
+
+    ia = np.flatnonzero(seen)
+    W = _screen_jacobian_rows(dV, *_sky_basis_rows(v))
+    det[ia] = _det_rows(W[ia])
+
+    r = g._norm(x)
+    captured = r < g.R_HORIZON
+    status = np.full(n, TRUNCATED, dtype=np.int8)
+    status[captured] = CAPTURED
+    status[(r > 0.9 * D) & (np.sum(x * v, axis=1) > 0.0) & ~captured] = ESCAPED
+    return dict(detJ=det, W=W, folds=folds, steps=steps, lam=lam, status=status,
+                captured=captured)

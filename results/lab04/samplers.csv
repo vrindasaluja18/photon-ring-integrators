@@ -1,0 +1,17 @@
+strategy,rays,brackets,resolved,median_bracket_u,median_gap_u,note
+"uniform in b, n=64",64,1,0,8.9040,3.8363,
+"uniform in u, n=64",64,3,3,0.2071,1.0892,
+"uniform in b, n=256",256,1,1,0.4054,3.8364,
+"uniform in u, n=256",256,3,3,0.0512,1.0953,
+"uniform in b, n=1024",1024,1,1,0.0870,3.8364,
+"uniform in u, n=1024",1024,3,3,0.0128,1.0861,
+"uniform in b, n=4096",4096,3,1,0.6888,3.8364,
+"uniform in u, n=4096",4096,3,3,0.0032,1.0876,
+importance p~1/|detJ|^0.5,4352,3,3,0.0104,3.8690,"two passes, second from a 256-ray reservoir"
+importance p~1/|detJ|^1.0,4352,3,3,0.0512,4.2872,"two passes, second from a 256-ray reservoir"
+"fold index, n=16",47,3,3,7.96e-04,0.0004,query 13.6s
+"fold index, n=32",60,3,3,7.96e-04,0.0004,query 12.4s
+"fold index, n=64",89,3,3,7.96e-04,0.0004,query 11.4s
+"budget for |du|<=1e-3, uniform in b",408659426,3,3,1e-3,,computed
+"budget for |du|<=1e-3, uniform in u",13046,3,3,1e-3,,computed
+"budget for |du|<=1e-3, fold index",41,3,3,1e-3,,computed
