@@ -291,16 +291,15 @@ def main():
 @media (prefers-reduced-motion:reduce){animate,animateMotion{display:none}}
 """
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
-           f'viewBox="0 0 {W} {H}" role="img" aria-label="A black hole drawn three '
-           f'ways: the embedded metric, the null geodesics coloured by redshift, '
-           f'and the shadow seen from infinity.">\n'
+           f'viewBox="0 0 {W} {H}" role="img" aria-label="Space, light and what survives: a '
+           f'black hole drawn as the embedded metric, as null geodesics coloured by '
+           f'redshift, and as the shadow seen from infinity.">\n'
            f"<style>{css}</style>\n"
            f'<rect width="{W}" height="{H}" rx="14" fill="{BG}"/>\n')
     svg += stars + "\n"
 
-    svg += txt(28, 38, "One black hole, three ways of looking at it", 20, INK, weight="600")
-    svg += txt(28, 58, "the same object as a metric, as light, and as a photograph",
-               12, DIM)
+    svg += txt(28, 38, "Space, light, and what survives", 20, INK, weight="600")
+    svg += txt(28, 58, "one black hole, three ways of looking at it", 12, DIM)
 
     # zone labels
     for x, name in ((28, "SPACE"), (B_CX - 108, "LIGHT"), (C_CX - 96, "THE SKY")):
