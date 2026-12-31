@@ -23,10 +23,39 @@ from __future__ import annotations
 
 import numpy as np
 
+from ._types import CAPTURED, ESCAPED, TRUNCATED
+
+__all__ = [
+    "M", "R_HORIZON", "R_PHOTON", "B_CRIT",
+    "initial_conditions", "initial_conditions_pinhole", "conserved", "accel",
+    "integrate_rk4", "integrate_verlet", "integrate_yoshida", "integrate_reference",
+    "integrate_from", "integrate_many",
+    "deflection", "critical_impact_parameter", "propagate", "phase_space_volume",
+]
+
 M = 1.0
 R_HORIZON = 2.0 * M
 R_PHOTON = 3.0 * M
 B_CRIT = 3.0 * np.sqrt(3.0) * M
+
+
+def _norm(a):
+    """Euclidean norm over the last axis.
+
+    np.linalg.norm on a (3,) vector and on a (n,3) row differ by 1 ulp in about
+    10% of cases, which is enough to break bitwise agreement between the scalar
+    and batched kernels once the dynamics amplify it. Both go through this.
+    """
+    return np.sqrt(np.sum(a * a, axis=-1))
+
+
+def _pow(r, e):
+    """r**e through the ufunc, so the scalar and row-wise kernels agree bitwise.
+
+    `np.float64 ** 5` (scalar pow) and `np.power(array, 5)` disagree by 1 ulp in
+    about 5% of cases; a library cannot have two spellings of its own force law.
+    """
+    return np.power(r, float(e))
 
 
 # ---------------------------------------------------------------- initial data
@@ -49,26 +78,26 @@ def initial_conditions_pinhole(theta: float, D: float = 800.0):
 
 
 def conserved(x, v, m: float = M):
-    h = np.linalg.norm(np.cross(x, v))
-    r = np.linalg.norm(x)
-    e2 = float(np.dot(v, v)) - 2.0 * m * h * h / r**3
+    h = _norm(np.cross(x, v))
+    r = _norm(x)
+    e2 = float(np.dot(v, v)) - 2.0 * m * h * h / _pow(r, 3)
     return h, np.sqrt(max(e2, 0.0))
 
 
 def accel(x, h, m: float = M):
     """x'' = -3 m h^2 x / r^5   (exact for null geodesics)."""
-    r = np.linalg.norm(x)
-    return -3.0 * m * h * h * x / r**5
+    r = _norm(x)
+    return -3.0 * m * h * h * x / _pow(r, 5)
 
 
 def potential(x, h, m: float = M):
     """V with -dV/dx = accel:  V = -(3/4) m h^2 / r^4."""
-    return -0.75 * m * h * h / np.linalg.norm(x) ** 4
+    return -0.75 * m * h * h / _norm(x) ** 4
 
 
 # ------------------------------------------------------------------ integrators
 def _stop(x, v, D, r_stop):
-    r = np.linalg.norm(x)
+    r = _norm(x)
     return r < r_stop or (r > D and np.dot(x, v) > 0.0)
 
 
@@ -90,7 +119,7 @@ def integrate_rk4(b, dt, D=800.0, lam_max=2.0e5, record_every=0, m: float = M):
         n += 1
         if record_every and n % record_every == 0:
             trace.append((lam, *conserved(x, v, m)))
-    return _pack(x, v, b, n, lam, trace, m)
+    return _pack(x, v, b, n, lam, trace, m, D)
 
 
 def integrate_verlet(b, dt, D=800.0, lam_max=2.0e5, record_every=0):
@@ -108,7 +137,7 @@ def integrate_verlet(b, dt, D=800.0, lam_max=2.0e5, record_every=0):
         n += 1
         if record_every and n % record_every == 0:
             trace.append((lam, *conserved(x, v)))
-    return _pack(x, v, b, n, lam, trace)
+    return _pack(x, v, b, n, lam, trace, m=M, D=D)
 
 
 _CBRT2 = 2.0 ** (1.0 / 3.0)
@@ -135,7 +164,7 @@ def integrate_yoshida(b, dt, D=800.0, lam_max=2.0e5, record_every=0):
         n += 1
         if record_every and n % record_every == 0:
             trace.append((lam, *conserved(x, v)))
-    return _pack(x, v, b, n, lam, trace)
+    return _pack(x, v, b, n, lam, trace, m=M, D=D)
 
 
 def integrate_from(x0, v0, dt=0.5, D=800.0, lam_max=2.0e5, m: float = M, method="rk4"):
@@ -147,7 +176,7 @@ def integrate_from(x0, v0, dt=0.5, D=800.0, lam_max=2.0e5, m: float = M, method=
         x, v = _step(method, x, v, h, dt, m)
         lam += dt
         n += 1
-    return _pack(x, v, h, n, lam, [], m)
+    return _pack(x, v, h, n, lam, [], m, D)
 
 
 def integrate_reference(b, D=800.0, rtol=1e-12):
@@ -162,22 +191,22 @@ def integrate_reference(b, D=800.0, rtol=1e-12):
         x, v = y[:3], y[3:]
         return np.concatenate([v, accel(x, h0)])
 
-    hit_horizon = lambda _l, y: np.linalg.norm(y[:3]) - R_HORIZON
+    hit_horizon = lambda _l, y: _norm(y[:3]) - R_HORIZON
 
     hit_horizon.terminal = True
     hit_horizon.direction = -1
     sol = solve_ivp(rhs, (0.0, 2.0e5), y0, method="DOP853",
                     rtol=rtol, atol=1e-14, events=hit_horizon, dense_output=False)
     y = sol.y[:, -1]
-    return _pack(y[:3], y[3:], b, sol.y.shape[1], sol.t[-1], [])
+    return _pack(y[:3], y[3:], b, sol.y.shape[1], sol.t[-1], [], D=D)
 
 
-def _pack(x, v, b, n, lam, trace, m: float = M):
+def _pack(x, v, b, n, lam, trace, m: float = M, D: float = 800.0):
     h, e = conserved(x, v, m)
-    r = np.linalg.norm(x)
+    r = _norm(x)
     if r < R_HORIZON:
         status = "captured"
-    elif r > 0.9 * 800.0:
+    elif r > 0.9 * D and np.dot(x, v) > 0.0:
         status = "escaped"
     else:
         status = "unfinished"
@@ -189,8 +218,8 @@ def _pack(x, v, b, n, lam, trace, m: float = M):
 def deflection(res):
     """Total bending angle between the asymptotic incoming and outgoing directions."""
     _, v0 = initial_conditions(res["b"])
-    v1 = res["v"] / np.linalg.norm(res["v"])
-    v0 = v0 / np.linalg.norm(v0)
+    v1 = res["v"] / _norm(res["v"])
+    v0 = v0 / _norm(v0)
     return float(np.arccos(np.clip(np.dot(v0, v1), -1.0, 1.0)))
 
 
@@ -272,3 +301,120 @@ def phase_space_volume(method, b, dt, lam_end=400.0, eps=1e-5, D=800.0):
     J2 = jac(2.0 * eps)
     J = (4.0 * J2 - J1) / 3.0  # Richardson: O(h^4)
     return float(np.linalg.det(J))
+
+
+# --------------------------------------------------------------- batched kernel
+def _accel_rows(x, h, m=M):
+    """Row-wise accel, with the same operation order as accel()."""
+    r = _norm(x)
+    c = ((-3.0 * m) * h) * h
+    return (c[:, None] * x) / _pow(r, 5)[:, None]
+
+
+def integrate_many(b, dt, D=800.0, lam_max=2.0e5, m=M, out=None, backend="numpy"):
+    """Trace a bundle of rays that all start at x = (-D, b, 0) moving in +x.
+
+    `backend` selects the kernel: `"numpy"` (default, the reference) or
+    `"numba"` if it is installed. See :mod:`prt.backends`.
+
+    `b` may be a scalar or an array; one RK4 trajectory is advanced per entry.
+    The arithmetic is the same expression tree as :func:`integrate_rk4`, so the
+    results are bitwise identical to running the scalar integrator in a loop
+    (checked by tests/test_batch.py, sha256 over the float64 payload).
+
+    Parameters
+    ----------
+    b : float or array_like
+        Impact parameters.
+    dt : float
+        Fixed affine step, > 0.
+    D : float
+        Camera distance and "at infinity" radius.
+    lam_max : float
+        Affine parameter budget; rays that exceed it are `TRUNCATED`.
+    m : float
+        Mass, default 1 (units G = c = M = 1).
+    out : dict, optional
+        Preallocated output (see :class:`prt._types.RayBatch`) to reuse across
+        calls without allocating.
+
+    Returns
+    -------
+    dict
+        Struct-of-arrays with keys x (n,3), v (n,3), h (n,), E (n,),
+        steps (n,), lam (n,), status (n,) int8 - see `prt.STATUS_NAMES`.
+    """
+    if backend != "numpy":
+        from .backends import get
+
+        return get(backend)(b, dt, D=D, lam_max=lam_max, m=m, out=out)
+    return _integrate_many_numpy(b, dt, D=D, lam_max=lam_max, m=m, out=out)
+
+
+def _integrate_many_numpy(b, dt, D=800.0, lam_max=2.0e5, m=M, out=None):
+    if dt <= 0.0:
+        raise ValueError(f"dt must be positive, got {dt!r}")
+    b_arr = np.atleast_1d(np.asarray(b, dtype=np.float64))
+    n = b_arr.size
+    if out is None:
+        out = {
+            "x": np.empty((n, 3), dtype=np.float64),
+            "v": np.empty((n, 3), dtype=np.float64),
+            "h": np.empty(n, dtype=np.float64),
+            "E": np.empty(n, dtype=np.float64),
+            "steps": np.zeros(n, dtype=np.int32),
+            "lam": np.zeros(n, dtype=np.float64),
+            "status": np.zeros(n, dtype=np.int8),
+        }
+    x, v, h, E = out["x"], out["v"], out["h"], out["E"]
+    steps, lam, status = out["steps"], out["lam"], out["status"]
+    if x.shape != (n, 3) or v.shape != (n, 3) or h.shape != (n,):
+        raise ValueError(f"out arrays do not match a batch of {n} rays")
+
+    steps[:] = 0
+    lam[:] = 0.0
+    status[:] = TRUNCATED
+
+    x[:, 0] = -D
+    x[:, 1] = b_arr
+    x[:, 2] = 0.0
+    v[:, 0] = 1.0
+    v[:, 1] = 0.0
+    v[:, 2] = 0.0
+
+    h[:] = _norm(np.cross(x, v))
+    r0 = _norm(x)
+    E[:] = np.sum(v * v, axis=1) - 2.0 * m * h * h / _pow(r0, 3)
+
+    active = np.ones(n, dtype=bool)
+    elapsed = 0.0
+    while elapsed < lam_max:
+        ia = np.flatnonzero(active)
+        if ia.size == 0:
+            break
+        xa, va, ha = x[ia], v[ia], h[ia]
+        k1v = _accel_rows(xa, ha, m)
+        x2 = xa + 0.5 * dt * va
+        v2 = va + 0.5 * dt * k1v
+        k2v = _accel_rows(x2, ha, m)
+        x3 = xa + 0.5 * dt * v2
+        v3 = va + 0.5 * dt * k2v
+        k3v = _accel_rows(x3, ha, m)
+        x4 = xa + dt * v3
+        v4 = va + dt * k3v
+        k4v = _accel_rows(x4, ha, m)
+        x[ia] = xa + dt / 6.0 * (va + 2 * v2 + 2 * v3 + v4)
+        v[ia] = va + dt / 6.0 * (k1v + 2 * k2v + 2 * k3v + k4v)
+        elapsed += dt
+        steps[ia] += 1
+        lam[ia] += dt
+        r = _norm(x[ia])
+        done = (r < R_HORIZON) | ((r > D) & (np.sum(x[ia] * v[ia], axis=1) > 0.0))
+        active[ia[done]] = False
+
+    r = _norm(x)
+    turned = np.sum(x * v, axis=1) > 0.0
+    status[:] = TRUNCATED
+    status[r < R_HORIZON] = CAPTURED
+    status[(r > 0.9 * D) & turned & (r >= R_HORIZON)] = ESCAPED
+    return out

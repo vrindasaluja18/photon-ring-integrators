@@ -1,0 +1,10 @@
+quantity,value
+n_rays,4000
+captured,868
+escaped,3132
+steps_min,799
+steps_max,1621
+utilisation_mixed,0.8799
+utilisation_bucketed,0.9865
+wall_mixed_s,1.6135
+wall_bucketed_s,1.6754

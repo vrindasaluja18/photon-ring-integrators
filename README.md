@@ -30,6 +30,62 @@ photon sphere, flips sign, and leaves magnified by four orders of magnitude. The
 the fold: the ray crossed onto the other sheet of the image.
 </sub></p>
 
+## Use it
+
+```bash
+pip install "photon-ring[scipy] @ git+https://github.com/vrindasaluja18/photon-ring-integrators"
+```
+
+Not on PyPI yet. The distribution is `photon-ring`; the import is `prt`.
+
+```python
+import numpy as np
+import prt
+
+# one ray: the derivative of the map, and where it folds
+r = prt.ray_differential(6.0, dt=0.25)
+r["detJ"], r["folds"]            # (-105085.98512405707, 3)
+
+# a bundle: 100 000 impact parameters in one call, struct-of-arrays
+b = np.linspace(1.0, 20.0, 100_000)
+batch = prt.integrate_many(b, dt=1.0)
+batch["status"]                  # int8: 0 escaped, 1 captured, 2 truncated
+                                 #       (names in prt.STATUS_NAMES)
+```
+
+Only `numpy` is required. `scipy` is needed for `integrate_reference` (DOP853), `audit`
+and `shape`; those live behind the `[scipy]` extra and are imported on first use, so
+`import prt` stays cheap.
+
+**The scalar and batched kernels are the same kernel.** `integrate_many` evaluates the
+same expression tree as `integrate_rk4` once per row, and `tests/test_batch.py` asserts
+bitwise equality of `x`, `v` and `steps` over ten impact parameters - including
+`b_c(1 +/- 1e-6)` - and three step sizes. Two traps had to be removed to make that true,
+and both are worth knowing:
+
+| trap | symptom | fix |
+|---|---|---|
+| `np.float64 ** 5` vs `np.power(array, 5)` | 1 ulp in ~5% of evaluations | one `_pow()` used by both paths |
+| `np.linalg.norm(x)` vs `np.linalg.norm(x[None], axis=1)` | 1 ulp in ~10% | one `_norm()` used by both paths |
+
+Each is invisible in a single call and fatal near `b_c`, where a 1-ulp difference in one
+step amplifies to 1e-9 by the time the ray leaves. A `det J` that is "almost" right at the
+shadow edge is the one thing this repository cannot ship.
+
+## Lab
+
+The kernel is measured, not asserted. `lab/lab01_batching.py` writes the CSVs and
+the figures under `results/`; `results/lab-01-batching.md` is the write-up.
+
+![throughput](results/figures/fig1_throughput.png)
+
+**18 rays/s in a Python loop, 2 650 rays/s in a batch, 17 500 rays/s when a compiler
+owns the inner loop.** The workload turns out to be bimodal - 800 steps if the ray
+falls in, 1 600 if it leaves - with no long tail, so "balancing" a bundle by
+bucketing it buys nothing: the kernel already compacts the active set. That
+negative result, and the SMT caveat behind a 2.47x-on-4-threads number, are in
+[results/lab-01-batching.md](results/lab-01-batching.md).
+
 ## What we are doing
 
 A renderer is not in the business of drawing photons. It is in the business of composing one map
