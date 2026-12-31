@@ -29,14 +29,21 @@ class Backend(Protocol):
 
 
 _REGISTRY: dict[str, object] = {}
-_LAZY = {"numba": (".backends_numba", "numba")}   # name -> (module, import it needs)
+_LAZY = {
+    "numba": (".backends_numba", "numba"),
+    "c": (".backends_c", None),          # needs a compiler, checked below
+}
 
 
 def available() -> list[str]:
     """Backend names that can be used in this environment, without importing them."""
     names = ["numpy"]
-    for name, (_, requirement) in _LAZY.items():
-        if find_spec(requirement) is not None:
+    for name, (module_name, requirement) in _LAZY.items():
+        if requirement is None:               # backend decides for itself
+            module = importlib.import_module(module_name, __package__)
+            if getattr(module, "available", lambda: True)():
+                names.append(name)
+        elif find_spec(requirement) is not None:
             names.append(name)
     return names
 

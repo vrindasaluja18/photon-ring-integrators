@@ -11,6 +11,9 @@
 <a href="#what-we-found"><img src="https://img.shields.io/badge/week%201%20hypothesis-falsified-orange?style=flat-square" alt="negative result"></a>
 <a href="#the-trap-that-cost-a-day"><img src="https://img.shields.io/badge/trap-linearising%20a%20conserved%20constant-ff6b35?style=flat-square" alt="trap"></a>
 <a href="https://github.com/teerthsharma/caustic"><img src="https://img.shields.io/badge/inherits%20from-teerthsharma%2Fcaustic-blueviolet?style=flat-square" alt="upstream"></a>
+<a href="https://github.com/vrindasaluja18/photon-ring-integrators/actions/workflows/ci.yml"><img src="https://github.com/vrindasaluja18/photon-ring-integrators/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
+<a href="#kernels"><img src="https://img.shields.io/badge/kernels-4%20backends%2C%20same%20fate-2c6f86?style=flat-square" alt="kernels"></a>
+<a href="results/lab-02-c-kernel.md"><img src="https://img.shields.io/badge/speed-1.1k%C3%97%20vs%20a%20python%20loop-b5761f?style=flat-square" alt="speed"></a>
 </p>
 
 **A ray tracer near a black hole computes one map: screen angle to sky angle. This repository
@@ -72,6 +75,51 @@ Each is invisible in a single call and fatal near `b_c`, where a 1-ulp differenc
 step amplifies to 1e-9 by the time the ray leaves. A `det J` that is "almost" right at the
 shadow edge is the one thing this repository cannot ship.
 
+## Kernels
+
+One call, four implementations, and a conformance test between them:
+
+```python
+import numpy as np, prt
+
+b = np.linspace(1.0, 20.0, 20_000)
+prt.integrate_many(b, dt=1.0)                      # numpy  (always available)
+prt.integrate_many(b, dt=1.0, backend="numba")     # [fast]  JIT, threads
+prt.integrate_many(b, dt=1.0, backend="c")         # [c]     gcc, -O3, no build step
+prt.io.save("sky.prtb", **prt.integrate_many(b, dt=1.0))
+```
+
+| backend | needs | 5 000 rays | agrees with numpy |
+|---|---|---:|---|
+| python loop | — | 18 rays/s | exactly (it *is* the scalar code) |
+| `numpy` | numpy | 2 511 rays/s | reference |
+| `numba` | `[fast]` | 7 041 rays/s (1 thread) | steps and fates identical, `1.8e-11` in `x` |
+| `c` | a C compiler | 7 254 rays/s | steps and fates identical, `2.3e-11` in `x` |
+| `c` + `-ffast-math` | same | **20 197 rays/s** | `6.6e-10`, still the same step counts |
+
+The C backend compiles `lab/c/kernel.c` into `~/.cache/prt/` the first time you
+ask for it, keyed by source hash and flags. There is no build step at install time
+and no compiled artefact in the wheel; if there is no compiler the backend is
+simply not offered.
+
+Nothing here is hand-vectorised, and [lab 02](results/lab-02-c-kernel.md#3-the-simd-ceiling-measured-before-writing-intrinsics)
+has the measurement that decided it: rays leave the loop at different steps, so a
+4-wide lockstep has a **2.74x ceiling** — below what one compiler flag already
+gives.
+
+## Files
+
+A trace is a data type, not a printout. `.prtb` is a 24-byte header, a field
+table, aligned payload and a SHA-256 trailer; `load` returns **read-only memmap
+views**, and `js/prt-io.js` reads the same bytes into `Float64Array` views (a test
+shells out to node and compares them value by value).
+
+```python
+out = prt.integrate_many(b, dt=1.0)
+prt.io.save("sky.prtb", **out)          # 200k rays -> 15 MB
+back = prt.io.load("sky.prtb")          # 0.29 ms, zero copy, verified by default
+```
+
 ## Lab
 
 The kernel is measured, not asserted. `lab/lab01_batching.py` writes the CSVs and
@@ -79,12 +127,20 @@ the figures under `results/`; `results/lab-01-batching.md` is the write-up.
 
 ![throughput](results/figures/fig1_throughput.png)
 
-**18 rays/s in a Python loop, 2 650 rays/s in a batch, 17 500 rays/s when a compiler
+**18 rays/s in a Python loop, 2 511 rays/s in a batch, 20 197 rays/s when a compiler
 owns the inner loop.** The workload turns out to be bimodal - 800 steps if the ray
 falls in, 1 600 if it leaves - with no long tail, so "balancing" a bundle by
 bucketing it buys nothing: the kernel already compacts the active set. That
 negative result, and the SMT caveat behind a 2.47x-on-4-threads number, are in
 [results/lab-01-batching.md](results/lab-01-batching.md).
+
+Lab 02 takes the kernel to C and asks what the flags cost: gcc's **default**
+`-ffp-contract=fast` loses 20x the agreement for 1.7 % speed, `-ffast-math` is the
+real 2.8x, and the SIMD ceiling was measured before any intrinsics were written.
+
+![tradeoff](results/figures/fig5_tradeoff.png)
+
+[results/lab-02-c-kernel.md](results/lab-02-c-kernel.md)
 
 ## What we are doing
 
@@ -260,12 +316,19 @@ importing it here would be dishonest).
 ## Tests
 
 ```bash
-python -m pytest -q      # 22 passed
+python -m pytest -q      # 60 passed, and the same 60 against an installed wheel
 ```
 
 Every claim above is pinned: convergence orders, roundoff conservation for the symplectic pair,
 `det J = 1` in free space, tangent-vs-finite-difference agreement, `b_c = 3 sqrt(3)`, capture vs
 escape on either side of the shadow, and the injectivity calibration.
+
+The kernels are pinned from the other side: **bitwise** equality for the batched numpy kernel,
+identical step counts and fates for numba and C with a stated tolerance on `x`, a checksum that
+catches one flipped bit in a `.prtb`, and a node process that proves the JS reader sees the same
+values Python wrote. CI runs the matrix on Linux, macOS and Windows for Python 3.10 and 3.13,
+a wheel-only install, the C backend against gcc, and the JS reader — `.github/workflows/ci.yml`.
+`bench.yml` runs `asv continuous` with a 25 % regression factor as a gate.
 
 ## Read this first
 

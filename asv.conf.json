@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "project": "photon-ring",
+  "project_url": "https://github.com/vrindasaluja18/photon-ring-integrators",
+  "repo": ".",
+  "branches": [
+    "main"
+  ],
+  "environment_type": "virtualenv",
+  "pythons": [
+    "3.13"
+  ],
+  "matrix": {
+    "req": {
+      "numpy": [],
+      "scipy": [],
+      "numba": []
+    }
+  },
+  "build_command": [
+    "python -m pip wheel --no-deps -w {build_cache_dir}/dist {build_dir}"
+  ],
+  "install_command": [
+    "python -m pip install --no-index --find-links {build_cache_dir}/dist photon-ring"
+  ],
+  "install_timeout": 600,
+  "show_commit_url": "https://github.com/vrindasaluja18/photon-ring-integrators/commit/",
+  "results_dir": "asv_results"
+}
