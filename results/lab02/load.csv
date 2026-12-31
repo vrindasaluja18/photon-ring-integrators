@@ -1,0 +1,5 @@
+format,size_mb,ms
+".prtb, verify=True",15.4,17.47
+".prtb, mmap only",15.4,0.29
+".npz, compressed",7.13,13.57
+".npz, stored",15.4,2.35

@@ -74,3 +74,42 @@ def test_numba_validates_its_inputs():
     }
     with pytest.raises(ValueError):
         prt.integrate_many([6.0], 0.5, backend="numba", out=bad)
+
+
+requires_c = pytest.mark.skipif(
+    "c" not in backends.available(), reason="no C compiler available"
+)
+
+
+@requires_c
+def test_c_agrees_with_numpy_on_the_physics():
+    bs = np.linspace(1.0, 20.0, 500)
+    ref = prt.integrate_many(bs, 1.0)
+    alt = prt.integrate_many(bs, 1.0, backend="c")
+    assert np.array_equal(ref["steps"], alt["steps"])
+    assert np.array_equal(ref["status"], alt["status"])
+
+
+@requires_c
+def test_c_state_agrees_to_roundoff():
+    # gcc's default -ffp-contract=fast fuses a*b+c into FMA, which moves the
+    # last bits: 4.7e-10 on |x| ~ 800 at this bundle size, against 2.3e-11 with
+    # -ffp-contract=off. The tolerance is loose enough for either build.
+    bs = np.linspace(1.0, 20.0, 500)
+    ref = prt.integrate_many(bs, 1.0)
+    alt = prt.integrate_many(bs, 1.0, backend="c")
+    assert np.abs(ref["x"] - alt["x"]).max() < 1e-8
+    assert np.abs(ref["v"] - alt["v"]).max() < 1e-8
+
+
+@requires_c
+def test_c_validates_its_inputs():
+    with pytest.raises(ValueError):
+        prt.integrate_many([6.0], 0.0, backend="c")
+    bad = {
+        "x": np.empty((2, 3)), "v": np.empty((2, 3)), "h": np.empty(2),
+        "E": np.empty(2), "steps": np.zeros(2, np.int32), "lam": np.zeros(2),
+        "status": np.zeros(2, np.int8),
+    }
+    with pytest.raises(ValueError):
+        prt.integrate_many([6.0], 0.5, backend="c", out=bad)

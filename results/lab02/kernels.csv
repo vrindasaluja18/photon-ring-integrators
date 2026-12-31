@@ -1,0 +1,9 @@
+kernel,build,rays_per_s,max_abs_dx,max_abs_dv,steps_identical
+gcc -O0,-O0,5017,2.290789780090563e-11,1.1817213874110166e-12,1
+-O3 (gcc default fp-contract=fast),-O3 -march=native -fno-math-errno,7368,4.739320047519868e-10,1.361071255701063e-10,1
+-O3 -ffp-contract=off,-O3 -march=native -fno-math-errno -ffp-contract=off,7245,2.290789780090563e-11,1.1817213874110166e-12,1
+-O3 -ffast-math,-O3 -march=native -ffast-math,20209,6.630074267377495e-10,3.41898953593045e-10,1
+numpy batch,,2511.0,0.0,0.0,1
+python loop,,18,0.0,0.0,1
+numba 1 thread,numba 0.68.1,7041,1.8e-11,9.9e-14,1
+numba all threads,,16720,1.8e-11,9.9e-14,1

@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import importlib
 
-from . import backends, geodesic, tangent
+from . import backends, geodesic, io, tangent
 from ._types import CAPTURED, ESCAPED, STATUS_NAMES, TRUNCATED
 from .geodesic import (
     B_CRIT,
@@ -59,7 +59,7 @@ __all__ = [
     "ray_differential", "lyapunov_qr",
     "audit", "sky_map", "sample_b",
     "polyhedron_properties", "hull_properties", "obb_properties",
-    "geodesic", "tangent", "injectivity", "shape", "backends",
+    "geodesic", "tangent", "injectivity", "shape", "backends", "io",
     "__version__",
 ]
 
