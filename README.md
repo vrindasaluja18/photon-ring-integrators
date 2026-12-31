@@ -13,6 +13,7 @@
 <a href="https://github.com/teerthsharma/caustic"><img src="https://img.shields.io/badge/inherits%20from-teerthsharma%2Fcaustic-blueviolet?style=flat-square" alt="upstream"></a>
 <a href="https://github.com/vrindasaluja18/photon-ring-integrators/actions/workflows/ci.yml"><img src="https://github.com/vrindasaluja18/photon-ring-integrators/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
 <a href="#kernels"><img src="https://img.shields.io/badge/kernels-4%20backends%2C%20same%20fate-2c6f86?style=flat-square" alt="kernels"></a>
+<a href="https://vrindasaluja18.github.io/photon-ring-integrators/"><img src="https://img.shields.io/badge/project%20page-live-e0a44b?style=flat-square" alt="project page"></a>
 <a href="results/lab-02-c-kernel.md"><img src="https://img.shields.io/badge/speed-1.1k%C3%97%20vs%20a%20python%20loop-b5761f?style=flat-square" alt="speed"></a>
 </p>
 
@@ -124,6 +125,13 @@ back = prt.io.load("sky.prtb")          # 0.29 ms, zero copy, verified by defaul
 
 The kernel is measured, not asserted. `lab/lab01_batching.py` writes the CSVs and
 the figures under `results/`; `results/lab-01-batching.md` is the write-up.
+
+![a bundle traced in lockstep](docs/img/lockstep.gif)
+
+Sixty rays in lockstep, thirty of them inside `b_c` (`lab/lab03_animate.py`). Amber falls
+in, teal leaves. The right panel is the argument of both labs: the batch runs until the
+**last** ray stops, and the dashed line — how many four-wide SIMD lanes are still fully
+busy — is where lab 02's 2.74x ceiling comes from.
 
 ![throughput](results/figures/fig1_throughput.png)
 
