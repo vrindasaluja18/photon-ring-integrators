@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import importlib
 
-from . import backends, geodesic, io, tangent
+from . import backends, foldtree, geodesic, io, sheets, tangent
 from ._types import CAPTURED, ESCAPED, STATUS_NAMES, TRUNCATED
 from .geodesic import (
     B_CRIT,
@@ -43,9 +43,11 @@ from .geodesic import (
     integrate_verlet,
     integrate_yoshida,
     phase_space_volume,
+    path,
     propagate,
+    winding,
 )
-from .tangent import lyapunov_qr, ray_differential
+from .tangent import lyapunov_qr, ray_differential, ray_differential_many
 
 from ._version import __version__  # noqa: E402  (single source of truth)
 
@@ -55,13 +57,18 @@ __all__ = [
     "initial_conditions", "initial_conditions_pinhole", "conserved", "accel",
     "integrate_rk4", "integrate_verlet", "integrate_yoshida", "integrate_reference",
     "integrate_from", "integrate_many", "propagate", "phase_space_volume",
-    "deflection", "critical_impact_parameter",
-    "ray_differential", "lyapunov_qr",
+    "deflection", "critical_impact_parameter", "path", "winding",
+    "ray_differential", "ray_differential_many", "lyapunov_qr",
     "audit", "sky_map", "sample_b",
     "polyhedron_properties", "hull_properties", "obb_properties",
+    "u_of_b", "b_of_u", "sheet_labels", "collision_split",
     "geodesic", "tangent", "injectivity", "shape", "backends", "io",
+    "foldtree", "sheets",
     "__version__",
 ]
+
+from .foldtree import b_of_u, u_of_b
+from .sheets import collision_split, sheet_labels
 
 # name -> (module, attribute, or None for the module itself)
 _LAZY = {

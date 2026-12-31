@@ -1,0 +1,16 @@
+operation,rays,cost_or_result,note
+build,65,1.58,"traces the grid, derives enclosures"
+refit,65,1.62,same rays: in 1-D a refit re-traces every leaf
+instance (m=2),0,0.01,milliseconds: no rays at all
+query to 1e-4,33,13.49,"bisection, lockstep over brackets"
+traversal level 6,1,0.0% pruned,enclosure excludes 0
+traversal level 5,2,0.0% pruned,enclosure excludes 0
+traversal level 4,4,25.0% pruned,enclosure excludes 0
+traversal level 3,8,62.5% pruned,enclosure excludes 0
+traversal level 2,16,81.2% pruned,enclosure excludes 0
+traversal level 1,32,90.6% pruned,enclosure excludes 0
+traversal level 0,64,95.3% pruned,enclosure excludes 0
+"mass instancing, dt scaled by m",0,0.00e+00,exact symmetry
+"mass instancing, dt fixed",0,3.89e+00,integrator error only
+camera at D=120,257,3,folds move: D is not a scale symmetry
+camera at D=3200,257,3,folds move: D is not a scale symmetry

@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-<a href="#tests"><img src="https://img.shields.io/badge/tests-22%20closed--form-brightgreen?style=flat-square" alt="tests"></a>
+<a href="#tests"><img src="https://img.shields.io/badge/tests-82%20pinned-brightgreen?style=flat-square" alt="tests"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="license"></a>
 <a href="#the-two-objects"><img src="https://img.shields.io/badge/integrators-4%20compared-00aaff?style=flat-square" alt="integrators"></a>
 <a href="#what-we-found"><img src="https://img.shields.io/badge/week%201%20hypothesis-falsified-orange?style=flat-square" alt="negative result"></a>
@@ -275,12 +275,84 @@ calibration.
 | 4e-03 | 0.00 | 0.82 | 0 |
 
 Free space collides as soon as one texel exceeds one pixel - that is the calibration mark. The
-lensed camera stays resolved past it, i.e. the lens *spreads* the image. The photons it does
-double up are the ones on different sheets, which is a feature: same texel, different ray.
+lensed camera stays resolved past it, i.e. the lens *spreads* the image.
+
+What this table cannot say is whether a collision is a *defect* or a second image, because that
+needs the sheet index. Labelling the sheets (`prt.sheets`, which counts the folds between a ray and
+the outside) settles it, and it went against this README: **every collision the audit finds is on
+the same sheet** - 59 of 59 at a 4e-3 texel. So that column measures lost resolution near a fold,
+not multiplicity. The multiple images are real, but they live in the annulus above `b_c` where 160
+uniform rays never go; [lab 04](results/lab-04-fold-index.md) has the count and
+[the pipeline note](docs/ray-tracing-pipeline.md) has the reason.
 
 <p align="center">
 <img src="docs/img/audit.png" width="760" alt="compression across the screen">
 </p>
+
+## Where the fold is, and what it costs to find
+
+![the fold is a thin target](docs/img/fold-sampling.svg)
+
+A renderer asks what a ray hit. This project asks the dual question - *how many rays hit the same
+thing, and are they on the same sheet* - and that question turns out to be a sampling problem. The
+fold is where `det J = 0`, and that only happens where `b - b_c` is exponentially small.
+
+`src/prt/foldtree.py` is the acceleration structure that answers it: a hierarchy over rays whose
+"bounding box" is an interval enclosure of `det J`, pruned exactly the way a BVH prunes a subtree,
+with the same lifecycle - build, refit, instance. The coordinate is the whole trick. Measured on
+this screen, the folds sit at
+
+| fold | `u = log(b/b_c - 1)` | gap to next |
+|---:|---:|---:|
+| 0 | -13.049 | 3.214 |
+| 1 | -9.834 | 3.148 |
+| 2 | -6.686 | 3.204 |
+| 3 | -3.483 | - |
+
+The gaps are constant (`3.19 +/- 0.03`), so the fold density per unit `b` grows like
+`1/(b - b_c)`, and sampling the screen uniformly in `b` is not merely suboptimal, it is
+exponentially wrong:
+
+| to place every fold to within 1e-3 in `u` | rays |
+|---|---:|
+| uniform in `b` | **408 659 426** |
+| uniform in `log(b/b_c - 1)` | 13 046 |
+| the fold index (build + bisect) | **41** |
+
+<p align="center">
+<img src="docs/img/fold-traversal.svg" width="660" alt="a fold index pruning and bisecting">
+</p>
+
+Sixty-five rays build the index, **61 of the 64 leaves are pruned** because zero is not in their
+enclosure, and 18 more rays bisect the three survivors to `|du| < 1e-4`. The measured version of
+the same comparison, at equal budgets: 64 rays uniform in `b` produce one bracket 8.9 wide in `u`;
+64 rays uniform in `u` produce three brackets 0.21 wide. A bracket is a claim that a fold is inside
+it, and its width is the resolution of that claim.
+
+Two things did not transfer from the GPU literature, and they are worth as much as the one that
+did:
+
+* **refit is not cheaper than rebuild here.** A BVH refit is cheap because the primitives did not
+  move; here every leaf *is* a ray. 0.4 s against 0.4 s.
+* **importance sampling of the magnitude points the wrong way.** `p ~ 1/|det J|` is the principled
+  density - it is the magnification, "sample where the image is bright" - and it is singular exactly
+  at the fold. It still loses: its median sample sits 4.29 from the nearest fold against 1.09 for
+  uniform in `u`, and its brackets are three times wider. `|det J|` is *smallest* in the far field
+  and *largest* near the critical curve, so the mass lands far from the folds, and a density that
+  diverges on a measure-zero set carries no mass there. A coordinate change wins because `u` is the
+  analytic coordinate in which the fold density is uniform - ReSTIR exists because a renderer has no
+  closed form for its integrand, and here we do.
+
+What did transfer is instancing, and exactly: under `x -> m x`, `lambda -> m lambda` the geodesic
+equation is unchanged, so `det J(b; m) = det J(b/m; 1)` and an index built at `m = 1` answers for
+every mass with zero rays (bit-identical with `dt` and `D` scaled, wrong by a factor of `3.9`
+without).
+The camera distance is *not* a scale symmetry: the fold count is 3 at `D = 120`, `800` and `3200`,
+but the positions move by up to `0.6` in `u`.
+
+Full numbers: [`results/lab-04-fold-index.md`](results/lab-04-fold-index.md). The mapping of all
+eight OptiX program types onto this codebase, and the argument for why a neural denoiser has
+nothing to denoise here, are in [`docs/ray-tracing-pipeline.md`](docs/ray-tracing-pipeline.md).
 
 ## The trap that cost a day
 
@@ -324,7 +396,7 @@ importing it here would be dishonest).
 ## Tests
 
 ```bash
-python -m pytest -q      # 60 passed, and the same 60 against an installed wheel
+python -m pytest -q      # 82 passed, and the same 82 against an installed wheel
 ```
 
 Every claim above is pinned: convergence orders, roundoff conservation for the symplectic pair,
@@ -343,6 +415,7 @@ a wheel-only install, the C backend against gcc, and the JS reader — `.github/
 * [`docs/explained.md`](docs/explained.md) - the whole project from scratch, with the maths, for someone who has not seen any of it
 * [`docs/design.md`](docs/design.md) - the system design: modules, interfaces, invariants, decisions, failure modes
 * [`docs/inherited-from-caustic.md`](docs/inherited-from-caustic.md) - what was borrowed and what was refused
+* [`docs/ray-tracing-pipeline.md`](docs/ray-tracing-pipeline.md) - the OptiX pipeline, BVH/CLAS build and update, ReSTIR, and neural denoising, mapped onto this codebase and measured
 * [`docs/gaussians-to-physics.md`](docs/gaussians-to-physics.md) - the physics-engine question
 
 ## Reproduce
@@ -351,7 +424,9 @@ a wheel-only install, the C backend against gcc, and the JS reader — `.github/
 pip install -r requirements.txt
 PYTHONPATH=src python -m prt.bench        # the six tables
 python -m pytest -q                       # the physics
-PYTHONPATH=src python scripts/figures.py  # the animations
+PYTHONPATH=src python scripts/figures.py  # the GIFs
+PYTHONPATH=src python scripts/animations.py # the two SVGs in this README
+python lab/lab04_fold_index.py           # the fold index, ~8 min
 ```
 
 ## Can a Gaussian scene become a physics asset?
