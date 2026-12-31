@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>photon-ring — where a pixel's footprint goes</title>
+<meta name="description" content="A ray tracer near a black hole computes one map: screen angle to sky angle. This study integrates its derivative, and measures what four kernels and five compiler flags do to the answer.">
+<meta name="theme-color" content="#07080a">
+<meta property="og:title" content="photon-ring — where a pixel's footprint goes">
+<meta property="og:description" content="Four kernels, one fate. A conservation audit of Schwarzschild null geodesics, measured end to end.">
+<meta property="og:image" content="img/fig4_kernels.png">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@300;400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23e0a44b' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%2307080a' stroke='%2362c9d6' stroke-width='2'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="frame masthead__inner">
+    <a class="brand" href="#top" aria-label="photon-ring, top of page">
+      <svg class="brand__mark" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/>
+        <circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-width="1.2"/>
+        <circle cx="20" cy="20" r="5.5" fill="var(--amber)"/>
+        <circle cx="20" cy="20" r="2" fill="var(--ink)"/>
+      </svg>
+      <span class="brand__text">photon&#8209;ring<span class="brand__sub">integrators</span></span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#objects">Objects</a>
+      <a href="#kernels">Kernels</a>
+      <a href="#flags">Flags</a>
+      <a href="#format">Format</a>
+      <a href="#reproduce">Reproduce</a>
+    </nav>
+    <a class="nav__cta" href="https://github.com/vrindasaluja18/photon-ring-integrators">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      Source
+    </a>
+  </div>
+</header>
+
+<main id="main">
+  <a id="top"></a>
+
+  <!-- ------------------------------------------------------------------ hero -->
+  <section class="hero">
+    <div class="frame hero__grid">
+      <div class="hero__text">
+      <p class="eyebrow reveal"><span class="eyebrow__dot"></span>Systems study&nbsp;·&nbsp;a conservation audit of light near a horizon</p>
+      <h1 class="reveal">Where a pixel's<br><em>footprint</em> goes.</h1>
+      <p class="dek reveal">A ray tracer near a black hole computes one map: screen angle to sky angle.
+        This repository studies the <em>derivative</em> of that map, because the derivative is what
+        carries a pixel forward — and its sign changes are where images fold into a photon ring.</p>
+
+      <div class="byline reveal">
+        <span class="byline__name">Vrinda Saluja</span>
+        <span class="byline__sep"></span>
+        <span class="byline__meta">2026 · units <code>G = c = M = 1</code></span>
+      </div>
+
+      <div class="actions reveal">
+        <a class="btn btn--solid" href="https://github.com/vrindasaluja18/photon-ring-integrators">Code &amp; data</a>
+        <a class="btn" href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-01-batching.md">Lab 01 · batching</a>
+        <a class="btn" href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-02-c-kernel.md">Lab 02 · C kernel</a>
+      </div>
+      </div>
+
+      <aside class="spec reveal" aria-label="System constants and status">
+        <p class="spec__head">Setup</p>
+        <dl class="spec__list">
+          <div class="spec__row"><dt>horizon</dt><dd><code>r<sub>+</sub></code><span>2</span></dd></div>
+          <div class="spec__row"><dt>photon sphere</dt><dd><code>r</code><span>3</span></dd></div>
+          <div class="spec__row"><dt>shadow edge</dt><dd><code>b<sub>c</sub></code><span>5.19615</span></dd></div>
+          <div class="spec__row"><dt>integrators</dt><dd><span>4 compared</span></dd></div>
+          <div class="spec__row"><dt>kernels</dt><dd><span>4 backends</span></dd></div>
+          <div class="spec__row"><dt>test suite</dt><dd><span>60 passing</span></dd></div>
+        </dl>
+        <p class="spec__foot">Units <code>G = c = M = 1</code>. Everything here regenerates from <code>lab/</code>.</p>
+      </aside>
+    </div>
+
+    <figure class="teaser frame reveal">
+      <div class="teaser__frame">
+        <img class="teaser__img" src="img/lockstep.gif" data-poster="img/lockstep-poster.png"
+             width="760" height="400"
+             alt="Sixty rays traced in lockstep around a black hole. Rays inside the critical impact parameter fall in; the rest escape. A second panel counts how many rays are still in flight.">
+        <button class="teaser__toggle" type="button" aria-pressed="false" hidden>
+          <span class="teaser__toggle-icon" aria-hidden="true"></span>
+          <span class="teaser__toggle-text">Pause</span>
+        </button>
+      </div>
+      <figcaption>
+        <span class="cap__num">Fig. 1</span>
+        Sixty rays in lockstep, thirty of them inside the critical impact parameter
+        <code>b<sub>c</sub> = 3√3</code>. Amber falls in, teal leaves.
+        <span class="dim">The right panel is the whole argument of this page: the batch runs until the
+        <em>last</em> ray stops, and a four-wide SIMD lane is only useful while all four of its rays are
+        still in flight.</span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- ----------------------------------------------------------------- stats -->
+  <section class="stats frame" aria-label="Headline numbers">
+    <div class="stat reveal">
+      <div class="stat__value">18<span class="stat__arrow">→</span>20 197</div>
+      <div class="stat__label">rays per second, Python loop to <code>-ffast-math</code></div>
+    </div>
+    <div class="stat reveal">
+      <div class="stat__value">4<span class="stat__unit">kernels</span></div>
+      <div class="stat__label">one fate per ray — <code>steps</code> and <code>status</code> identical</div>
+    </div>
+    <div class="stat reveal">
+      <div class="stat__value">2.74<span class="stat__unit">×</span></div>
+      <div class="stat__label">measured ceiling for hand-written AVX2 — declined</div>
+    </div>
+    <div class="stat reveal">
+      <div class="stat__value">0.29<span class="stat__unit">ms</span></div>
+      <div class="stat__label">to open a 15 MB trace, zero copy</div>
+    </div>
+  </section>
+
+  <!-- --------------------------------------------------------------- objects -->
+  <section class="section" id="objects">
+    <div class="frame split">
+      <div class="split__text">
+        <p class="eyebrow"><span class="eyebrow__num">01</span>The two objects</p>
+        <h2>A pixel is an area, not a point.</h2>
+        <p>Every ray tracer answers one question: <em>given a direction on the camera, where does the
+          light end up on the sky?</em> That map is smooth, and its derivative is a 2×2 matrix —
+          <code>det J</code>, the area of the pixel's footprint.</p>
+        <p>Where <code>det J</code> passes through zero, the map folds and the image stacks into an
+          infinite ladder of copies at the shadow edge. That is the photon ring. So the interesting
+          object is not the ray; it is the ray <em>and</em> its derivative, integrated together.</p>
+        <p class="note">The integrators are compared for a property no single run can show:
+          that they agree on the <em>integers</em> — step count, capture or escape — even where they
+          disagree in the last bits of position.</p>
+        <a class="link" href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/docs/explained.md">Read the derivation<span aria-hidden="true"> →</span></a>
+      </div>
+      <figure class="split__fig">
+        <img src="img/footprint.gif" width="520" height="320" loading="lazy"
+             alt="A ray at 1.15 times the critical impact parameter. The right panel shows det J collapsing through zero, flipping sign, and growing by four orders of magnitude.">
+        <figcaption>
+          <span class="cap__num">Fig. 2</span>
+          One ray at <code>b = 1.15 b<sub>c</sub></code>. <code>det J</code> starts at 1, collapses
+          through zero at the photon sphere, flips sign, and leaves magnified by four orders of
+          magnitude. The colour change is the fold.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- --------------------------------------------------------------- kernels -->
+  <section class="section section--panel" id="kernels">
+    <div class="frame">
+      <p class="eyebrow"><span class="eyebrow__num">02</span>Four kernels</p>
+      <h2>Four implementations, one fate per ray.</h2>
+      <p class="lede">The same RK4, written four times: a Python loop, a vectorised NumPy batch, a
+        Numba JIT, and 106 lines of C compiled on first use into <code>~/.cache/prt/</code>. No build
+        step at install, no compiled artefact in the wheel, and no compiler simply means the backend
+        is not offered.</p>
+
+      <figure class="wide">
+        <img src="img/fig4_kernels.png" width="900" height="360" loading="lazy"
+             alt="Bar chart of throughput for six kernels on one bundle: Python loop 18 rays per second, NumPy 2511, Numba single-thread 7041, Numba four threads 16720, C 7254, C with fast-math 20197.">
+        <figcaption>
+          <span class="cap__num">Fig. 3</span>
+          One bundle, 5 000 rays, <code>b ∈ [1, 20]</code>. The 1 100× between the Python loop and the
+          compiled kernel is the price of the interpreter; the 2.5× between NumPy and C is the price
+          of the ufunc layer.
+        </figcaption>
+      </figure>
+
+      <div class="table-wrap reveal">
+        <table class="table">
+          <caption class="sr-only">Agreement between kernels</caption>
+          <thead>
+            <tr><th scope="col">kernel</th><th scope="col" class="num">rays/s</th><th scope="col">steps identical</th><th scope="col" class="num">max |Δx|</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>python</code> loop</td><td class="num">18</td><td class="ok">yes</td><td class="num">0</td></tr>
+            <tr><td><code>numpy</code> batch</td><td class="num">2 511</td><td class="ok">yes</td><td class="num">0</td></tr>
+            <tr><td><code>numba</code></td><td class="num">7 041</td><td class="ok">yes</td><td class="num">1.8e−11</td></tr>
+            <tr class="is-key"><td><code>c</code></td><td class="num">7 254</td><td class="ok">yes</td><td class="num">2.3e−11</td></tr>
+            <tr><td><code>c</code> + <code>-ffast-math</code></td><td class="num">20 197</td><td class="ok">yes</td><td class="num">6.6e−10</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="after-table">Four independent implementations, and not one ray changed its fate.
+        That is the invariant the rest of the project leans on.</p>
+    </div>
+  </section>
+
+  <!-- ----------------------------------------------------------------- flags -->
+  <section class="section" id="flags">
+    <div class="frame">
+      <p class="eyebrow"><span class="eyebrow__num">03</span>What the flags cost</p>
+      <h2>gcc's default build is not the reproducing one.</h2>
+
+      <blockquote class="quote reveal">
+        <p><code>-ffp-contract=fast</code> is on by default at <code>-O3</code>. It fuses
+          <code>a*b + c</code> into an FMA, which rounds once instead of twice: <strong>20× worse
+          agreement for 1.7 % speed</strong> — inside the noise of this machine.</p>
+        <cite>The default flags in this repository turn it off.</cite>
+      </blockquote>
+
+      <figure class="wide reveal">
+        <img src="img/fig5_tradeoff.png" width="900" height="360" loading="lazy"
+             alt="Trade-off chart: speed against agreement with the exact build for four compiler flag sets. Fast-math is fastest at 20197 rays per second with 6.6e-10 error; the gcc default is slower than the exact build and 20 times less accurate.">
+        <figcaption>
+          <span class="cap__num">Fig. 4</span>
+          Speed against agreement, four builds of the same 106 lines.
+        </figcaption>
+      </figure>
+
+      <div class="grid-2">
+        <div class="card reveal">
+          <h3>What we shipped</h3>
+          <p><code>-O3 -march=native -fno-math-errno -ffp-contract=off</code>, overridable with
+            <code>PRT_CFLAGS</code>. The conformance test tolerates <em>both</em> builds
+            (<code>&lt; 1e−8</code>) because distro compilers differ, instead of asserting one hash.</p>
+        </div>
+        <div class="card reveal">
+          <h3>What we declined</h3>
+          <p>Hand-written AVX2. Rays leave the loop at different steps, so a lane idles once its ray
+            is done: a 4-wide lockstep has a <strong>2.74× ceiling</strong> — below what one compiler
+            flag already gives, for 200 lines of masked FMA nobody can review by eye.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------------- format -->
+  <section class="section section--panel" id="format">
+    <div class="frame">
+      <p class="eyebrow"><span class="eyebrow__num">04</span>The file format</p>
+      <h2>A format with two readers is an interface.</h2>
+      <p class="lede"><code>.prtb</code> is a 24-byte header, a field table, a per-field aligned
+        payload and a SHA-256 trailer. <code>load()</code> mmaps it and returns read-only views, so
+        nothing is copied until you touch it — and <code>js/prt-io.js</code> reads the same bytes into
+        <code>Float64Array</code> views. A test shells out to node and asserts the same 33 values
+        across 7 fields.</p>
+
+      <div class="grid-2 grid-2--code">
+        <div class="code-card reveal">
+          <div class="code-card__head"><span>python</span><button class="copy" data-copy="py1">copy</button></div>
+          <pre id="py1"><code>out = prt.integrate_many(b, dt=1.0)
+prt.io.save("sky.prtb", **out)   <i># 200k rays → 15 MB</i>
+back = prt.io.load("sky.prtb")   <i># 0.29 ms, zero copy</i></code></pre>
+        </div>
+        <div class="code-card reveal">
+          <div class="code-card__head"><span>javascript</span><button class="copy" data-copy="js1">copy</button></div>
+          <pre id="js1"><code>import { readPrtb } from "./prt-io.js";
+const trace = await readPrtb("sky.prtb");
+trace.fields.status;   <i>// Int8Array view, no copy</i></code></pre>
+        </div>
+      </div>
+
+      <div class="table-wrap reveal">
+        <table class="table">
+          <caption class="sr-only">Load time by format, 200 000 rays</caption>
+          <thead>
+            <tr><th scope="col">format</th><th scope="col" class="num">size</th><th scope="col" class="num">load</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>.prtb</code>, verified (default)</td><td class="num">15.4 MB</td><td class="num">17.5 ms</td></tr>
+            <tr class="is-key"><td><code>.prtb</code>, mmap only</td><td class="num">15.4 MB</td><td class="num">0.29 ms</td></tr>
+            <tr><td><code>.npz</code>, stored</td><td class="num">15.4 MB</td><td class="num">2.35 ms</td></tr>
+            <tr><td><code>.npz</code>, compressed</td><td class="num">7.1 MB</td><td class="num">13.6 ms</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="after-table">The 8× against <code>npz</code> is not the point. Two readers found two
+        real bugs: an 8-byte alignment rule, and JavaScript's <code>%</code> keeping the sign of the
+        dividend, so <code>−452 % 8</code> is <code>−4</code> and a naive padding helper silently
+        misaligns every field after <code>steps</code>.</p>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------- reproduce -->
+  <section class="section" id="reproduce">
+    <div class="frame">
+      <p class="eyebrow"><span class="eyebrow__num">05</span>Reproduce</p>
+      <h2>Every number on this page has a command.</h2>
+
+      <div class="code-card code-card--wide reveal">
+        <div class="code-card__head"><span>shell</span><button class="copy" data-copy="sh1">copy</button></div>
+        <pre id="sh1"><code><i># the library (numpy only; numba and scipy are extras)</i>
+pip install -e ".[dev]"
+
+<i># 60 tests: conformance, roundoff conservation, checksum, node reader</i>
+pytest -q
+
+<i># lab 01 — what batching buys, measured</i>
+python lab/lab01_batching.py
+
+<i># lab 02 — the C kernel and the compiler flags (~1 min, needs gcc)</i>
+python lab/lab02_c_kernel.py
+
+<i># the animation on this page</i>
+python lab/lab03_animate.py</code></pre>
+      </div>
+
+      <div class="links-grid">
+        <a class="link-card" href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-01-batching.md">
+          <span class="link-card__kicker">Lab 01</span>
+          <span class="link-card__title">What batching buys, measured</span>
+          <span class="link-card__meta">throughput · scaling · active set</span>
+        </a>
+        <a class="link-card" href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-02-c-kernel.md">
+          <span class="link-card__kicker">Lab 02</span>
+          <span class="link-card__title">A C kernel, and what the flags cost</span>
+          <span class="link-card__meta">conformance · FMA · SIMD ceiling</span>
+        </a>
+        <a class="link-card" href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/docs/design.md">
+          <span class="link-card__kicker">Design</span>
+          <span class="link-card__title">Modules, invariants, failure modes</span>
+          <span class="link-card__meta">the system, before the numbers</span>
+        </a>
+        <a class="link-card" href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/docs/inherited-from-caustic.md">
+          <span class="link-card__kicker">Provenance</span>
+          <span class="link-card__title">What we inherited, what we refused</span>
+          <span class="link-card__meta">built on teerthsharma/caustic</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------------ cite -->
+  <section class="section section--cite">
+    <div class="frame cite">
+      <div>
+        <p class="eyebrow"><span class="eyebrow__num">06</span>Cite</p>
+        <h2 class="cite__h">If this saved you a day.</h2>
+      </div>
+      <div class="code-card reveal">
+        <div class="code-card__head"><span>bibtex</span><button class="copy" data-copy="bib1">copy</button></div>
+        <pre id="bib1"><code>@misc{saluja2026photonring,
+  author = {Saluja, Vrinda},
+  title  = {photon-ring-integrators: a conservation audit of
+            Schwarzschild null geodesics and their derivatives},
+  year   = {2026},
+  url    = {https://github.com/vrindasaluja18/photon-ring-integrators}
+}</code></pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="frame footer__inner">
+    <div class="footer__brand">
+      <svg class="brand__mark" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/>
+        <circle cx="20" cy="20" r="11" fill="none" stroke="currentColor" stroke-width="1.2"/>
+        <circle cx="20" cy="20" r="5.5" fill="var(--amber)"/>
+        <circle cx="20" cy="20" r="2" fill="var(--ink)"/>
+      </svg>
+      <p>MIT licensed. Figures regenerate from <code>lab/</code> — no number on this page is typed by hand.</p>
+    </div>
+    <nav class="footer__nav" aria-label="Elsewhere">
+      <a href="https://github.com/vrindasaluja18/photon-ring-integrators">GitHub</a>
+      <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/README.md">README</a>
+      <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/LICENSE">License</a>
+    </nav>
+  </div>
+  <div class="frame footer__fine">
+    <span>© 2026 Vrinda Saluja</span>
+    <span>Page written by an AI agent (OpenHands) on behalf of the author.</span>
+  </div>
+</footer>
+
+<script src="assets/app.js" defer></script>
+</body>
+</html>
