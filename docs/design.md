@@ -96,7 +96,7 @@ straight into a table or a plot, and a dict is the least ceremony that allows th
 | hull volume is finite and positive | QHull triangle order is not guaranteed | `test_hull_orientation_is_fixed` |
 | no lens => no collisions | the audit's ruler | `test_free_space_has_no_extra_images` |
 
-82 tests, all closed-form or cross-method. None of them is a snapshot of a number
+93 tests, all closed-form or cross-method. None of them is a snapshot of a number
 that "looked right".
 
 ## 5. Failure modes we have actually hit
