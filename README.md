@@ -1,11 +1,11 @@
 <h1 align="center">photon-ring-integrators</h1>
 
 <p align="center">
-<b>Vrinda Saluja</b> &nbsp;·&nbsp; <a href="https://github.com/vrindasaluja18">@vrindasaluja18</a> &nbsp;·&nbsp; 2026
+<b>Vrinda Saluja</b> &nbsp;·&nbsp; <a href="https://github.com/vrindasaluja18">@vrindasaluja18</a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/vrinda-saluja-rl/">LinkedIn</a> &nbsp;·&nbsp; 2026
 </p>
 
 <p align="center">
-<a href="#tests"><img src="https://img.shields.io/badge/tests-82%20pinned-brightgreen?style=flat-square" alt="tests"></a>
+<a href="#tests"><img src="https://img.shields.io/badge/tests-93%20pinned-brightgreen?style=flat-square" alt="tests"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="license"></a>
 <a href="#the-two-objects"><img src="https://img.shields.io/badge/integrators-4%20compared-00aaff?style=flat-square" alt="integrators"></a>
 <a href="#what-we-found"><img src="https://img.shields.io/badge/week%201%20hypothesis-falsified-orange?style=flat-square" alt="negative result"></a>
@@ -33,6 +33,40 @@ footprint on the sky. It starts at 1 (no lens), collapses through zero where the
 photon sphere, flips sign, and leaves magnified by four orders of magnitude. The colour change is
 the fold: the ray crossed onto the other sheet of the image.
 </sub></p>
+
+## One black hole, three ways of looking at it
+
+<p align="center">
+<img src="docs/img/space-and-light.svg" width="760" alt="A black hole drawn three ways: the embedded metric as a funnel, six null geodesics coloured by redshift, and the shadow with its photon ring seen from infinity">
+</p>
+
+<p align="center"><sub>
+Space is still, light moves, and the sky is what survives. <b>Left</b>: the metric, embedded -
+Flamm's paraboloid, where every circle has circumference 2&pi;r but the distance between two of them
+is longer than the flat-space difference. <b>Middle</b>: six null geodesics integrated by
+<code>prt.geodesic</code>, with a photon travelling each one, coloured by
+<code>g = &radic;(1 &minus; 2M/r)</code> at its own position. <b>Right</b>: those rays arriving at a
+camera at infinity - a shadow of angular radius <code>b<sub>c</sub> = 3&radic;3</code>, and the ring
+where light wound around <code>r = 3M</code> before escaping.
+</sub></p>
+
+A photon climbing out of the well is not absorbed; it is *degraded*. The conserved quantity is
+`E_inf`, and a static observer at `r` measures `E_inf / sqrt(1 - 2M/r)`, so light emitted at `r`
+arrives with `g = sqrt(1 - 2M/r)` of its energy. Because `I_nu / nu^3` is invariant along the ray
+(Liouville), the surface brightness falls as `g^4`, not as `g`:
+
+| emitted at | `g` | brightness `g^4` | arrives as |
+|---|---:|---:|---|
+| `r -> infinity` | 1.000 | 1.000 | unchanged |
+| `r = 6M`, the ISCO | 0.816 | 0.444 | 6500 K seen as 5300 K |
+| `r = 3M`, the photon sphere | 0.577 | 0.111 | 3750 K - the colour of the ring |
+| `r = 2.5M` | 0.447 | 0.040 | 2900 K, deep orange |
+| `r -> 2M` | 0.000 | 0.000 | infinitely dimmed, never lost |
+
+The fourth power is the whole reason an accretion flow is bright at its inner edge and black inside
+it, and it is the difference between a picture that looks plausible and one that is wrong by an
+order of magnitude in the middle. `src/prt/energy.py` is that table; `scripts/animation_space_light.py`
+draws the plate from it and from the integrator, so neither can drift.
 
 ## Use it
 
@@ -396,7 +430,7 @@ importing it here would be dishonest).
 ## Tests
 
 ```bash
-python -m pytest -q      # 82 passed, and the same 82 against an installed wheel
+python -m pytest -q      # 93 passed, and the same 93 against an installed wheel
 ```
 
 Every claim above is pinned: convergence orders, roundoff conservation for the symplectic pair,
