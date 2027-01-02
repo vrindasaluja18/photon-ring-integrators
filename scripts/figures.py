@@ -8,7 +8,7 @@ from __future__ import annotations
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from prt import geodesic as g
+from limence import geodesic as g
 
 W, H = 980, 440
 BG = (12, 14, 20)
@@ -83,7 +83,7 @@ def fig_footprint(out="docs/img/footprint.gif", frames=70, dt=0.5):
     The footprint starts at +1 (no lens), grows as the ray dives towards the hole,
     and changes sign each time it crosses a fold: the two colours are two sheets.
     """
-    from prt import tangent as t
+    from limence import tangent as t
     b = 1.15 * g.B_CRIT
     P, _ = integrate_path(b, dt=dt, lam_max=4000.0)
     r = t.ray_differential(b, dt=dt, D=120.0, lam_max=4000.0)
@@ -123,7 +123,7 @@ def fig_footprint(out="docs/img/footprint.gif", frames=70, dt=0.5):
 
 
 def fig_folds(out="docs/img/folds.gif", frames=36):
-    from prt import tangent as t
+    from limence import tangent as t
     cx, cy, scale = 300, 220, 9.0
     eps = np.geomspace(3e-2, 1e-6, frames)
     imgs = []
@@ -157,7 +157,7 @@ def fig_folds(out="docs/img/folds.gif", frames=36):
 
 
 def fig_audit(out="docs/img/audit.png"):
-    from prt import injectivity as inj
+    from limence import injectivity as inj
     r = inj.audit(n=160, dt=1.0, mode="linear")
     im = Image.new("RGB", (900, 420), BG)
     d = ImageDraw.Draw(im)

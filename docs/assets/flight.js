@@ -137,7 +137,7 @@ function sampling(){
 }
 $('#spacing').addEventListener('input',wake);
 
-// Lab 07 fold_lattice(n_max=6), rounded in M. Match prt.certify.resolvable.
+// Lab 07 fold_lattice(n_max=6), rounded in M. Match limence.certify.resolvable.
 const b=[5.35695863,5.20268040,5.19643350,5.19616508,5.19615295];
 const field=$('#field');
 let seen;

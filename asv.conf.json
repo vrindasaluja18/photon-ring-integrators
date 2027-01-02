@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "project": "photon-ring",
-  "project_url": "https://github.com/vrindasaluja18/photon-ring-integrators",
+  "project": "limence",
+  "project_url": "https://github.com/vrindasaluja18/limence",
   "repo": ".",
   "branches": [
     "main"
@@ -21,9 +21,9 @@
     "python -m pip wheel --no-deps -w {build_cache_dir}/dist {build_dir}"
   ],
   "install_command": [
-    "python -m pip install --no-index --find-links {build_cache_dir}/dist photon-ring"
+    "python -m pip install --no-index --find-links {build_cache_dir}/dist limence"
   ],
   "install_timeout": 600,
-  "show_commit_url": "https://github.com/vrindasaluja18/photon-ring-integrators/commit/",
+  "show_commit_url": "https://github.com/vrindasaluja18/limence/commit/",
   "results_dir": "asv_results"
 }

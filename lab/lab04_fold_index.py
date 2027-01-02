@@ -23,11 +23,11 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-import prt  # noqa: E402
-from prt import foldtree as ft  # noqa: E402
-from prt import geodesic as g  # noqa: E402
-from prt import injectivity as inj  # noqa: E402
-from prt import tangent as tan  # noqa: E402
+import limence  # noqa: E402
+from limence import foldtree as ft  # noqa: E402
+from limence import geodesic as g  # noqa: E402
+from limence import injectivity as inj  # noqa: E402
+from limence import tangent as tan  # noqa: E402
 
 DATA = ROOT / "results" / "lab04"
 FIGS = ROOT / "results" / "figures"

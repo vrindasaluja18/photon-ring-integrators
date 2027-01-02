@@ -1,15 +1,15 @@
 /**
- * Reader for .prtb bundle files, mirroring src/prt/io.py field for field.
+ * Reader for .lmnb bundle files, mirroring src/limence/io.py field for field.
  *
  * The payload is 8-byte aligned by the writer, so every field becomes a typed
  * array view over the existing buffer: no copy, no parse, no JSON.
  *
- *   import { readPrtb } from "./prt-io.js";
- *   const { meta, fields } = readPrtb(await (await fetch("bundle.prtb")).arrayBuffer());
+ *   import { readLmnb } from "./limence-io.js";
+ *   const { meta, fields } = readLmnb(await (await fetch("bundle.lmnb")).arrayBuffer());
  *   fields.x        // Float64Array, length 3 * meta.nrows
  */
 
-export const MAGIC = "PRTB";
+export const MAGIC = "LMNB";
 export const VERSION = 1;
 const HEAD_SIZE = 24;
 const ENTRY_SIZE = 32;
@@ -31,7 +31,7 @@ export function readMeta(buffer) {
   const view = new DataView(buffer);
   const magic = String.fromCharCode(
     view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3));
-  if (magic !== MAGIC) throw new Error(`not a .prtb file (magic ${JSON.stringify(magic)})`);
+  if (magic !== MAGIC) throw new Error(`not a .lmnb file (magic ${JSON.stringify(magic)})`);
   const version = view.getUint16(4, true);
   if (version !== VERSION) throw new Error(`format version ${version}, this reader is ${VERSION}`);
   const flags = view.getUint16(6, true);
@@ -59,7 +59,7 @@ export function readMeta(buffer) {
   return { version, flags, nrows, fields, payloadOffset: HEAD_SIZE + nfields * ENTRY_SIZE };
 }
 
-export function readPrtb(buffer) {
+export function readLmnb(buffer) {
   const meta = readMeta(buffer);
   const out = {};
   let offset = meta.payloadOffset;

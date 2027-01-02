@@ -2,8 +2,8 @@
 
 import numpy as np
 
-from prt import geodesic as g
-from prt import injectivity as inj
+from limence import geodesic as g
+from limence import injectivity as inj
 
 
 def test_free_space_has_no_extra_images():

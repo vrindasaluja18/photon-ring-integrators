@@ -9,10 +9,10 @@ Three questions, one codebase:
 
 | question | entry point | output |
 |---|---|---|
-| which integrator should a GRRT code use? | `python -m prt.bench` | six tables in `results/` |
-| what does the lens map do to an image? | `prt.tangent`, `prt.injectivity` | `det J`, fold counts, collision curves |
-| where are the folds, and what does finding them cost? | `prt.foldtree`, `prt.sheets` | fold positions, ray budget, sheet labels |
-| can a reconstructed scene drive a physics engine? | `prt.shape`, `scripts/physics_study.py` | mass properties, MuJoCo runs |
+| which integrator should a GRRT code use? | `python -m limence.bench` | six tables in `results/` |
+| what does the lens map do to an image? | `limence.tangent`, `limence.injectivity` | `det J`, fold counts, collision curves |
+| where are the folds, and what does finding them cost? | `limence.foldtree`, `limence.sheets` | fold positions, ray budget, sheet labels |
+| can a reconstructed scene drive a physics engine? | `limence.shape`, `scripts/physics_study.py` | mass properties, MuJoCo runs |
 
 The unifying object is **a map and its derivative**. Everything is either a way to
 compute that derivative, a way to summarise it, or a way to check that the summary
@@ -49,7 +49,7 @@ is not lying.
 **Dependency rule: arrows point one way only.** `geodesic` knows nothing about
 derivatives, tables or rendering. `tangent` and `injectivity` know about rays but
 not about each other. Only `bench` and `scripts/` are allowed to know about
-everything, and they are the only places that print. Nothing in `src/prt` imports
+everything, and they are the only places that print. Nothing in `src/limence` imports
 `mujoco`, `PIL`, or reads/writes files - that keeps the physics importable in a
 notebook and testable in milliseconds.
 

@@ -22,8 +22,8 @@ numba 0.68.1, Python 3.13.15. Bundle: 5 000 rays, `b ∈ [1, 20]`, `dt = 1`.
 ## 1. The kernel, and whether it agrees
 
 `lab/c/kernel.c` is 106 lines: the same RK4, the same expression tree, one ray per
-iteration with an early exit. `prt/backends_c.py` compiles it on first use into
-`~/.cache/prt/`, keyed by source hash and flags, and there is no build step at
+iteration with an early exit. `limence/backends_c.py` compiles it on first use into
+`~/.cache/limence/`, keyed by source hash and flags, and there is no build step at
 install time — if there is no compiler, `backends.available()` simply does not
 offer `"c"`.
 
@@ -56,7 +56,7 @@ Two findings, and the first one is the reason this lab exists.
 **gcc's default is not the reproducing one.** `-ffp-contract=fast` is on by
 default at `-O3`, and it fuses `a*b + c` into an FMA, which rounds once instead of
 twice. It costs 20x the agreement (2.3e-11 → 4.7e-10) and buys 1.7 % — inside the
-noise of this machine. So `prt/backends_c.py` ships `-ffp-contract=off` in its
+noise of this machine. So `limence/backends_c.py` ships `-ffp-contract=off` in its
 default flags: nobody should have to discover an FMA-friendly build by accident.
 The conformance test is written to *both* builds (`< 1e-8`), because a distro
 compiler may still fuse.
@@ -64,7 +64,7 @@ compiler may still fuse.
 **`-ffast-math` is where the speed actually is**: 2.8x, more than any hand-written
 SIMD could deliver here (see below), for 6.6e-10 — still 6 orders of magnitude
 away from mattering at the shadow edge, where the *fold count* changes. It is
-available but not default: `PRT_CFLAGS="-O3 -march=native -ffast-math"` is a
+available but not default: `LIMENCE_CFLAGS="-O3 -march=native -ffast-math"` is a
 decision you make, not one the library makes for you.
 
 ## 3. The SIMD ceiling, measured before writing intrinsics
@@ -100,16 +100,16 @@ The full picture on one bundle: 18 → 2 511 → 7 041 → 16 720 → 20 197 ray
 last doubling is `-ffast-math` on the scalar C kernel; the 2.5x before it (numpy →
 C) is the cost of the ufunc layer.
 
-## 5. The format: `.prtb`
+## 5. The format: `.lmnb`
 
-A trace is a data type, not a printout. `prt.io.save/load` write a 24-byte header,
+A trace is a data type, not a printout. `limence.io.save/load` write a 24-byte header,
 a field table, aligned payload and a SHA-256 trailer; `load` mmaps it and returns
 **read-only views**, so nothing is copied until you touch it.
 
 | format | size | load |
 |---|---:|---:|
-| `.prtb`, verified (default) | 15.4 MB | 17.5 ms |
-| `.prtb`, mmap only | 15.4 MB | **0.29 ms** |
+| `.lmnb`, verified (default) | 15.4 MB | 17.5 ms |
+| `.lmnb`, mmap only | 15.4 MB | **0.29 ms** |
 | `.npz`, stored | 15.4 MB | 2.35 ms |
 | `.npz`, compressed | 7.1 MB | 13.6 ms |
 
@@ -117,7 +117,7 @@ a field table, aligned payload and a SHA-256 trailer; `load` mmaps it and return
 a checksum you don't check is decoration; `verify=False` is for the case where the
 checksum was checked elsewhere.
 
-The point of the format is not the 8x against `npz` — it is that `js/prt-io.js`
+The point of the format is not the 8x against `npz` — it is that `js/limence-io.js`
 reads the same bytes into `Float64Array` views with the same padding rules, and a
 test shells out to node and asserts **the same 33 values across 7 fields**. A format
 with one reader is a serialisation; with two it is an interface.

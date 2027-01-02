@@ -1,6 +1,6 @@
 """Sheet labels: which image of the sky a ray belongs to.
 
-The audit in :mod:`prt.injectivity` asks whether two screen samples land in the
+The audit in :mod:`limence.injectivity` asks whether two screen samples land in the
 same texel. It cannot say whether that is a *defect* (two neighbours crushed into
 one texel) or a *feature* (one sky point seen down two different images). The
 answer is the sheet index, and the sheet index is a counting problem: walk the
@@ -12,7 +12,7 @@ So the label is only as good as the fold detection that produces it, which is th
 whole argument of `docs/ray-tracing-pipeline.md`: sample the screen uniformly in
 `b` and you will miss folds, and every ray inside a missed fold carries the wrong
 sheet number. The labels here are honest integers *given* the fold list; producing
-that list is :mod:`prt.foldtree`'s job.
+that list is :mod:`limence.foldtree`'s job.
 
 The sign of `det J` is not the sheet. Two rays can sit on the same side of a fold
 and still be different images - that is exactly the case a fold detector is blind

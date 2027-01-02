@@ -8,7 +8,7 @@ screen. This lab takes the two questions that come after it:
    one-dimensional integral. Every fold is then a root of a monotone function:
    one quadrature, zero rays.
 2. **Which of those folds can a detector actually see?** Far fewer than are
-   there. Each photon-ring order is `e^-π = 0.0432` narrower than the one
+   there. Each limence order is `e^-π = 0.0432` narrower than the one
    outside it, so at a fixed resolution the fold set is blind beyond the second
    or third order — and blindness is an inequality, not something a sampler can
    fix.

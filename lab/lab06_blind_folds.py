@@ -29,9 +29,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-import prt  # noqa: E402
-from prt import foldtree as ft  # noqa: E402
-from prt import geodesic as g  # noqa: E402
+import limence  # noqa: E402
+from limence import foldtree as ft  # noqa: E402
+from limence import geodesic as g  # noqa: E402
 
 try:
     from scipy.integrate import quad
@@ -66,7 +66,7 @@ def turning(b, m: float = 1.0):
     grazes the origin through pi; each extra half-orbit adds pi.
     """
     if not HAVE_SCIPY:
-        raise RuntimeError("lab 06 needs scipy: pip install 'photon-ring[scipy]'")
+        raise RuntimeError("lab 06 needs scipy: pip install 'limence[scipy]'")
     bb = b / m
     f = _turning_integrand(bb)
     # perihelion: smallest positive root of 1/b^2 - u^2 + 2u^3

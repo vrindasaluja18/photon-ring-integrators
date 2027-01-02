@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from prt import geodesic as g
+from limence import geodesic as g
 
 
 def test_photon_sphere_and_critical_impact_parameter_constants():

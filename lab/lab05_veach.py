@@ -34,9 +34,9 @@ import os
 import numpy as np
 from scipy.integrate import solve_ivp
 
-from prt import foldtree as ft
-from prt import geodesic as g
-from prt import tangent as tan
+from limence import foldtree as ft
+from limence import geodesic as g
+from limence import tangent as tan
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "results", "lab05")
 C_BOZZA = float(np.log(216.0 * (7.0 - 4.0 * np.sqrt(3.0))))  # 2.74136

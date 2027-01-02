@@ -225,7 +225,7 @@ def main():
               f"{rel(np.diag(I), np.diag(I_mc)):.2e} |")
 
     # mesh path: a torus, which is what a convex hull would destroy
-    from prt import shape as sh
+    from limence import shape as sh
     V, F = sh.torus_mesh(0.6, 0.25, 48, 24)
     vol, com, I = mesh_integral(V, F)
     vol_mc, com_mc, I_mc = mc_mass(lambda p: inside_torus(p, 0.6, 0.25),
@@ -273,7 +273,7 @@ def winding_experiment():
 
     equality holds iff the winding is consistent.
     """
-    from prt import shape as sh
+    from limence import shape as sh
     V, F = sh.torus_mesh(0.6, 0.25, 48, 24)
     v_clean, _, I_clean = mesh_integral(V, F)
 

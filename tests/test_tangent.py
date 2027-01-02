@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from prt import geodesic as g
-from prt import tangent as t
+from limence import geodesic as g
+from limence import tangent as t
 
 
 def test_free_space_footprint_is_identity():

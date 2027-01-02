@@ -48,7 +48,7 @@ byId('motion').addEventListener('click',()=>{
   if(byId('objects').classList.contains('paused'))pause();
 });
 
-// Precomputed with prt.certify.count_images and crosses_fold for M=1.
+// Precomputed with limence.certify.count_images and crosses_fold for M=1.
 const examples=[
   [5.25,5.35,'Keep two layers','Both edges have two images. No fold lies between them, so keep both layers across the strip.'],
   [5.30,5.40,'Split the strip','The inner edge has two images and the outer edge has one. Split near the fold before interpolating across pixels.'],

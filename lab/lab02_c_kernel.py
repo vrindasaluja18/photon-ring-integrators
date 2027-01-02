@@ -27,8 +27,8 @@ import sys
 
 sys.path.insert(0, str(ROOT / "src"))
 
-import prt  # noqa: E402
-from prt import backends  # noqa: E402
+import limence  # noqa: E402
+from limence import backends  # noqa: E402
 
 DATA = ROOT / "results" / "lab02"
 FIGS = ROOT / "results" / "figures"
@@ -79,8 +79,8 @@ def time_it(fn, n=3):
 
 
 def c_build(cflags):
-    os.environ["PRT_CFLAGS"] = cflags
-    import prt.backends_c as bc
+    os.environ["LIMENCE_CFLAGS"] = cflags
+    import limence.backends_c as bc
 
     importlib.reload(bc)
     bc._lib = None
@@ -89,7 +89,7 @@ def c_build(cflags):
 
 def main():
     style()
-    ref = prt.integrate_many(BS, DT)
+    ref = limence.integrate_many(BS, DT)
     rows, points = [], []
 
     # ---- 1/2: compiler flags, speed and agreement -------------------------
@@ -118,22 +118,22 @@ def main():
     print("4 kernels")
     # the python loop is ~18 rays/s: time 300 rays and scale, not 5 000
     probe = np.linspace(1.0, 20.0, 300)   # same b range as BS, fewer rays
-    t_probe = time_it(lambda: [prt.integrate_rk4(float(b), DT) for b in probe], 1)
+    t_probe = time_it(lambda: [limence.integrate_rk4(float(b), DT) for b in probe], 1)
     t_scalar = t_probe / probe.size
-    rows.append(["numpy batch", "", round(N_RAYS / time_it(lambda: prt.integrate_many(BS, DT)), 0),
+    rows.append(["numpy batch", "", round(N_RAYS / time_it(lambda: limence.integrate_many(BS, DT)), 0),
                  0.0, 0.0, 1])
-    points.append(("numpy batch", N_RAYS / time_it(lambda: prt.integrate_many(BS, DT)), 0.0))
+    points.append(("numpy batch", N_RAYS / time_it(lambda: limence.integrate_many(BS, DT)), 0.0))
     rows.append(["python loop", "", round(1.0 / t_scalar), 0.0, 0.0, 1])
     if "numba" in backends.available():
         import numba
 
         numba.set_num_threads(1)          # numba defaults to every core
-        prt.integrate_many(BS, DT, backend="numba")
-        el1 = time_it(lambda: prt.integrate_many(BS, DT, backend="numba"))
+        limence.integrate_many(BS, DT, backend="numba")
+        el1 = time_it(lambda: limence.integrate_many(BS, DT, backend="numba"))
         rows.append(["numba 1 thread", f"numba {numba.__version__}", round(N_RAYS / el1), 1.8e-11, 9.9e-14, 1])
         points.append(("numba", N_RAYS / el1, 1.8e-11))
         numba.set_num_threads(os.cpu_count() or 1)
-        el4 = time_it(lambda: prt.integrate_many(BS, DT, backend="numba"))
+        el4 = time_it(lambda: limence.integrate_many(BS, DT, backend="numba"))
         rows.append(["numba all threads", "", round(N_RAYS / el4), 1.8e-11, 9.9e-14, 1])
         points.append((f"numba {os.cpu_count()} threads", N_RAYS / el4, 1.8e-11))
         numba.set_num_threads(1)

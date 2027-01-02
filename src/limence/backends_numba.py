@@ -1,4 +1,4 @@
-"""A numba backend for :func:`prt.integrate_many`.
+"""A numba backend for :func:`limence.integrate_many`.
 
 Compiled once per (dtype, order) with `parallel=True` and `fastmath=False`. The
 per-ray arithmetic is the same sequence of IEEE operations as the numpy kernel;
@@ -84,7 +84,7 @@ def _trace(bs, dt, D, lam_max, m, x, v, h, E, steps, lam, status):  # pragma: no
 
 
 def integrate_many(b, dt, D=800.0, lam_max=2.0e5, m=1.0, out=None):
-    """Same contract as :func:`prt.integrate_many`; see that docstring."""
+    """Same contract as :func:`limence.integrate_many`; see that docstring."""
     if dt <= 0.0:
         raise ValueError(f"dt must be positive, got {dt!r}")
     b_arr = np.atleast_1d(np.asarray(b, dtype=np.float64))

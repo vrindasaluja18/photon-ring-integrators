@@ -1,13 +1,13 @@
 """Optional kernels behind one call.
 
-A backend is a function with the same signature as :func:`prt.integrate_many`.
+A backend is a function with the same signature as :func:`limence.integrate_many`.
 `"numpy"` is always present and is the reference: every other backend is
 measured against it, never trusted in its place.
 
-    >>> import prt
-    >>> prt.backends.available()          # doctest: +SKIP
+    >>> import limence
+    >>> limence.backends.available()          # doctest: +SKIP
     ['numpy', 'numba']
-    >>> out = prt.integrate_many([6.0], 0.5, backend="numba")   # doctest: +SKIP
+    >>> out = limence.integrate_many([6.0], 0.5, backend="numba")   # doctest: +SKIP
 """
 
 from __future__ import annotations

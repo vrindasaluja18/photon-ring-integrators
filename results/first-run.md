@@ -1,4 +1,4 @@
-# photon-ring-integrators — first run
+# limence — first run
 
 Units G = c = M = 1: horizon r = 2, photon sphere r = 3, b_c = 3*sqrt(3) = 5.19615. Camera at r = 800.
 

@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from prt import energy as e
+from limence import energy as e
 
 
 def test_far_away_nothing_is_lost():

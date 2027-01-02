@@ -1,6 +1,6 @@
 """Figure for lab 07: the four things a renderer may not guess.
 
-Three panels, all of them computed from `prt`:
+Three panels, all of them computed from `limence`:
   1 the image count over the screen - an integer, with the folds it steps at
   2 det J at a fold is a simple zero, so the blow-up has a known shape
   3 dividing by that shape is worth three orders of magnitude, for free
@@ -23,9 +23,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-from prt import certify as ctf  # noqa: E402
-from prt import foldtree as ft  # noqa: E402
-from prt import geodesic as g  # noqa: E402
+from limence import certify as ctf  # noqa: E402
+from limence import foldtree as ft  # noqa: E402
+from limence import geodesic as g  # noqa: E402
 
 INK, AMBER, TEAL, GREY, RULE = "#1b1b1b", "#b5761f", "#2c6f86", "#8a8a8a", "#d8d2c6"
 D, BC = 800.0, g.B_CRIT

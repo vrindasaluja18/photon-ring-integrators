@@ -26,8 +26,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-import prt  # noqa: E402
-from prt import backends  # noqa: E402
+import limence  # noqa: E402
+from limence import backends  # noqa: E402
 
 RESULTS = ROOT / "results"
 DATA = RESULTS / "lab01"
@@ -93,21 +93,21 @@ def throughput():
 
     for n in scalar_sizes:
         bs = np.linspace(1.0, 20.0, n)
-        el = best_of(lambda: [prt.integrate_rk4(float(b), 1.0) for b in bs], 1)
+        el = best_of(lambda: [limence.integrate_rk4(float(b), 1.0) for b in bs], 1)
         rows.append(("scalar loop", n, el, n / el))
         print(f"  scalar   n={n:6d} {el:7.3f} s {n/el:9.0f} rays/s")
 
     for n in batch_sizes:
         bs = np.linspace(1.0, 20.0, n)
-        el = best_of(lambda: prt.integrate_many(bs, 1.0), 2 if n <= 2000 else 1)
+        el = best_of(lambda: limence.integrate_many(bs, 1.0), 2 if n <= 2000 else 1)
         rows.append(("numpy batch", n, el, n / el))
         print(f"  numpy    n={n:6d} {el:7.3f} s {n/el:9.0f} rays/s")
 
     if have_numba:
-        prt.integrate_many(np.linspace(1.0, 20.0, 100), 1.0, backend="numba")  # JIT
+        limence.integrate_many(np.linspace(1.0, 20.0, 100), 1.0, backend="numba")  # JIT
         for n in batch_sizes:
             bs = np.linspace(1.0, 20.0, n)
-            el = best_of(lambda: prt.integrate_many(bs, 1.0, backend="numba"), 3)
+            el = best_of(lambda: limence.integrate_many(bs, 1.0, backend="numba"), 3)
             rows.append(("numba batch", n, el, n / el))
             print(f"  numba    n={n:6d} {el:7.3f} s {n/el:9.0f} rays/s")
 
@@ -115,10 +115,10 @@ def throughput():
 
     # conformance: same bundle through both kernels
     bs = np.linspace(1.0, 20.0, 2000)
-    ref = prt.integrate_many(bs, 1.0)
+    ref = limence.integrate_many(bs, 1.0)
     conf = []
     if have_numba:
-        alt = prt.integrate_many(bs, 1.0, backend="numba")
+        alt = limence.integrate_many(bs, 1.0, backend="numba")
         conf.append([
             "numba",
             int((ref["steps"] == alt["steps"]).all()),
@@ -178,25 +178,25 @@ def workload():
     print("2 workload")
     dt = 1.0
     b_scan = np.geomspace(0.05, 40.0, 900)
-    scan = prt.integrate_many(b_scan, dt)
+    scan = limence.integrate_many(b_scan, dt)
 
     bs = np.linspace(1.0, 20.0, 4000)
-    mix = prt.integrate_many(bs, dt)
+    mix = limence.integrate_many(bs, dt)
     steps = mix["steps"]
-    captured = mix["status"] == prt.CAPTURED
+    captured = mix["status"] == limence.CAPTURED
 
     util_mixed = steps.mean() / steps.max()
     # bucket by the physics: rays that fall in cannot outlive the ones that leave
-    cap = prt.integrate_many(bs[captured], dt)
-    esc = prt.integrate_many(bs[~captured], dt)
+    cap = limence.integrate_many(bs[captured], dt)
+    esc = limence.integrate_many(bs[~captured], dt)
     work = cap["steps"].sum() + esc["steps"].sum()
     wall_slots = cap["steps"].max() * cap["steps"].size + esc["steps"].max() * esc["steps"].size
     util_bucketed = work / wall_slots
 
-    t_mixed = best_of(lambda: prt.integrate_many(bs, dt), 3)
+    t_mixed = best_of(lambda: limence.integrate_many(bs, dt), 3)
     def bucketed():
-        prt.integrate_many(bs[captured], dt)
-        prt.integrate_many(bs[~captured], dt)
+        limence.integrate_many(bs[captured], dt)
+        limence.integrate_many(bs[~captured], dt)
     t_bucketed = best_of(bucketed, 3)
 
     print(f"  bundle 4000 rays: captured {captured.sum()}, escaped {(~captured).sum()}")
@@ -216,13 +216,13 @@ def workload():
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.4, 3.2), gridspec_kw={"width_ratios": [1.5, 1]})
 
-    cap_scan = scan["status"] == prt.CAPTURED
+    cap_scan = scan["status"] == limence.CAPTURED
     ax1.plot(b_scan[cap_scan], scan["steps"][cap_scan], ".", ms=1.8, color=GREY,
              label="falls in")
     ax1.plot(b_scan[~cap_scan], scan["steps"][~cap_scan], ".", ms=1.8, color=TEAL,
              label="escapes")
-    ax1.axvline(prt.B_CRIT, color=AMBER, lw=1.0, ls="--")
-    ax1.text(prt.B_CRIT * 1.05, scan["steps"].max() * 0.86, "$b_c$", color=AMBER, fontsize=10)
+    ax1.axvline(limence.B_CRIT, color=AMBER, lw=1.0, ls="--")
+    ax1.text(limence.B_CRIT * 1.05, scan["steps"].max() * 0.86, "$b_c$", color=AMBER, fontsize=10)
     ax1.set_xscale("log")
     ax1.set_xlabel("impact parameter  b")
     ax1.set_ylabel("RK4 steps")
@@ -264,14 +264,14 @@ def scaling():
 
     n_rays, dt = 20000, 1.0
     bs = np.linspace(1.0, 20.0, n_rays)
-    prt.integrate_many(bs, dt, backend="numba")  # JIT warm-up
-    ref = best_of(lambda: prt.integrate_many(bs, dt), 2)
+    limence.integrate_many(bs, dt, backend="numba")  # JIT warm-up
+    ref = best_of(lambda: limence.integrate_many(bs, dt), 2)
 
     rows = []
     t1 = None
     for t in (1, 2, 4):
         set_num_threads(t)
-        el = best_of(lambda: prt.integrate_many(bs, dt, backend="numba"), 3)
+        el = best_of(lambda: limence.integrate_many(bs, dt, backend="numba"), 3)
         t1 = el if t1 is None else t1
         rows.append([t, el, n_rays / el, t1 / el, ref / el])
         print(f"  threads {t}: {el:6.3f} s  {n_rays/el:9.0f} rays/s  "

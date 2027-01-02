@@ -1,13 +1,13 @@
-"""A C backend for :func:`prt.integrate_many`, compiled at first use.
+"""A C backend for :func:`limence.integrate_many`, compiled at first use.
 
 There is no build step at install time: the kernel is compiled into
-`~/.cache/prt/` the first time you ask for it, and cached by source hash and
+`~/.cache/limence/` the first time you ask for it, and cached by source hash and
 compiler flags. If no compiler is found, `backends.available()` simply does not
 offer `"c"` and everything else keeps working.
 
-    >>> prt.integrate_many(b, dt, backend="c")        # doctest: +SKIP
+    >>> limence.integrate_many(b, dt, backend="c")        # doctest: +SKIP
 
-`PRT_CFLAGS` overrides the compile flags, which is how the lab compares
+`LIMENCE_CFLAGS` overrides the compile flags, which is how the lab compares
 `-O3 -march=native` against `-ffast-math` (results/lab02-c-kernel.md).
 """
 
@@ -43,7 +43,7 @@ def compiler() -> str | None:
 
 
 def flags() -> list[str]:
-    override = os.environ.get("PRT_CFLAGS")
+    override = os.environ.get("LIMENCE_CFLAGS")
     return override.split() if override else list(_DEFAULT_CFLAGS)
 
 
@@ -58,9 +58,9 @@ def build(verbose: bool = False) -> Path:
         raise RuntimeError("no C compiler found (set CC or install gcc/clang)")
     source = _SRC.read_bytes()
     key = hashlib.sha256(source + cc.encode() + " ".join(flags()).encode()).hexdigest()[:16]
-    cache = Path(os.environ.get("PRT_CACHE", Path.home() / ".cache" / "prt"))
+    cache = Path(os.environ.get("LIMENCE_CACHE", Path.home() / ".cache" / "limence"))
     cache.mkdir(parents=True, exist_ok=True)
-    so = cache / f"prt_kernel_{key}.so"
+    so = cache / f"limence_kernel_{key}.so"
     if so.exists():
         return so
     # build in a temp dir, then rename: two processes may race, and a partial
@@ -99,7 +99,7 @@ def _ptr(a: np.ndarray):
 
 
 def integrate_many(b, dt, D=800.0, lam_max=2.0e5, m=1.0, out=None):
-    """Same contract as :func:`prt.integrate_many`; see that docstring."""
+    """Same contract as :func:`limence.integrate_many`; see that docstring."""
     if dt <= 0.0:
         raise ValueError(f"dt must be positive, got {dt!r}")
     b_arr = np.ascontiguousarray(np.atleast_1d(np.asarray(b, dtype=np.float64)))

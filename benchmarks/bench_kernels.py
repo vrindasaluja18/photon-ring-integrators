@@ -11,7 +11,7 @@ Two rules for anything added here:
 
 import numpy as np
 
-import prt
+import limence
 
 
 class Kernels:
@@ -22,10 +22,10 @@ class Kernels:
         self.b = np.linspace(1.0, 20.0, n_rays)
 
     def time_integrate_many(self, n_rays):
-        prt.integrate_many(self.b, 1.0)
+        limence.integrate_many(self.b, 1.0)
 
     def peakmem_integrate_many(self, n_rays):
-        prt.integrate_many(self.b, 1.0)
+        limence.integrate_many(self.b, 1.0)
 
     def time_integrate_many_into_out(self, n_rays):
         out = {
@@ -34,7 +34,7 @@ class Kernels:
             "steps": np.zeros(n_rays, np.int32), "lam": np.zeros(n_rays),
             "status": np.zeros(n_rays, np.int8),
         }
-        prt.integrate_many(self.b, 1.0, out=out)
+        limence.integrate_many(self.b, 1.0, out=out)
 
 
 class Tangents:
@@ -42,7 +42,7 @@ class Tangents:
     param_names = ["b"]
 
     def time_ray_differential(self, b):
-        prt.ray_differential(b, 0.5)
+        limence.ray_differential(b, 0.5)
 
 
 
@@ -51,18 +51,18 @@ class Io:
     param_names = ["n_rays"]
 
     def setup(self, n_rays):
-        self.out = prt.integrate_many(np.linspace(1.0, 20.0, n_rays), 1.0)
-        self.path = f"/tmp/bench_{n_rays}.prtb"
-        prt.io.save(self.path, **self.out)
+        self.out = limence.integrate_many(np.linspace(1.0, 20.0, n_rays), 1.0)
+        self.path = f"/tmp/bench_{n_rays}.lmnb"
+        limence.io.save(self.path, **self.out)
 
     def time_save(self, n_rays):
-        prt.io.save(self.path, **self.out)
+        limence.io.save(self.path, **self.out)
 
     def time_load_mmap(self, n_rays):
-        prt.io.load(self.path, verify=False)
+        limence.io.load(self.path, verify=False)
 
     def time_load_verified(self, n_rays):
-        prt.io.load(self.path, verify=True)
+        limence.io.load(self.path, verify=True)
 
 
 if __name__ == "__main__":
@@ -72,10 +72,10 @@ if __name__ == "__main__":
     for n in (200, 2000, 20000):
         b = np.linspace(1.0, 20.0, n)
         best = min(
-            (lambda: (time.perf_counter(), prt.integrate_many(b, 1.0), time.perf_counter()))()
+            (lambda: (time.perf_counter(), limence.integrate_many(b, 1.0), time.perf_counter()))()
             for _ in range(2)
         )
         times = []
         for _ in range(3):
-            t0 = time.perf_counter(); prt.integrate_many(b, 1.0); times.append(time.perf_counter() - t0)
+            t0 = time.perf_counter(); limence.integrate_many(b, 1.0); times.append(time.perf_counter() - t0)
         print(f"{'integrate_many':34s} {n:7d} {min(times)*1e3:9.2f}ms")

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Photon Ring Integrators | Black hole ray tracing in Python</title>
-<meta name="description" content="A Schwarzschild lens rendered live in the browser, with its Jacobian: folds where det J changes sign, sheets where the map repeats. A ray tracer that reports its own blind spots.">
+<title>Limence | the fold threshold</title>
+<meta name="description" content="Limence computes, rather than learns, the thresholds of a lensed image: how many images a pixel has, where they merge, how brightness diverges there, and which of them a camera can resolve at all. Folds below the pixel pitch are sub-liminal.">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23FFFFFF'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='none' stroke='%232153CE' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%232153CE'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css?v=fold">
@@ -18,7 +18,7 @@
   <div class="wrap bar__in">
     <a class="brand" href="#top">
       <svg width="40" height="36" viewBox="-22 -18 44 36" fill="none" stroke="var(--ion)" stroke-width="2" aria-hidden="true"><circle r="13"/><ellipse rx="21" ry="4" transform="rotate(-24)"/><circle r="8" stroke-width="1"/></svg>
-      Photon Ring
+      Limence
     </a>
     <nav class="nav" aria-label="Sections">
       <a href="#tile">Certificates</a>
@@ -27,7 +27,7 @@
       <a href="#instrument">Simulator</a>
       <a href="#python">Python</a>
     </nav>
-    <a class="gh" href="https://github.com/vrindasaluja18/photon-ring-integrators">GitHub <span aria-hidden="true">↗</span></a>
+    <a class="gh" href="https://github.com/vrindasaluja18/limence">GitHub <span aria-hidden="true">↗</span></a>
   </div>
   <div class="progress-line" aria-hidden="true"></div>
 </header>
@@ -36,8 +36,8 @@
 
 
   <section class="opening wrap" id="objects">
-    <h1>Photon Ring Integrators</h1>
-    <p class="summary">An open-source Python library for tracing light around a black hole and measuring how gravity stretches, flips and repeats an image.</p>
+    <h1>Limence</h1>
+    <p class="summary">Named for the Latin <i>limen</i>, a threshold. Limence computes, rather than learns, the thresholds of a lensed image: how many images a pixel has, where they merge, how brightness diverges there, and which of them a camera can resolve at all. Folds below the pixel pitch are sub-liminal &mdash; real, unobservable, and therefore not a training target.</p>
     <div class="actions"><a href="#fold">See a fold ↓</a><a href="#python">Use in Python</a></div>
     <figure class="overview">
       <canvas id="paths" width="2000" height="720" aria-label="Light paths around a nonrotating black hole"></canvas>
@@ -46,7 +46,7 @@
   </section>
   <section id="fold" class="wrap explain">
     <h2>What does one ray leave out?</h2>
-    <p>A basic camera ray tells you which point on the sky a pixel sees. Photon Ring Integrators also tracks where nearby rays land. That extra information reveals when the image flips.</p>
+    <p>A basic camera ray tells you which point on the sky a pixel sees. Limence also tracks where nearby rays land. That extra information reveals when the image flips.</p>
     <div class="comparison">
       <figure>
         <h3>One ray</h3>
@@ -146,7 +146,7 @@
         <label for="spacing">Even spacing <span>Log spacing</span></label>
         <input type="range" id="spacing" min="0" max="100" value="0">
         <output id="found"></output>
-        <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-04-fold-index.md">Explore fold sampling ↗</a>
+        <a href="https://github.com/vrindasaluja18/limence/blob/main/results/lab-04-fold-index.md">Explore fold sampling ↗</a>
         </div>
       </article>
       <article id="certificate">
@@ -160,7 +160,7 @@
         <label for="field">Field of view <output id="angle">2.00°</output></label>
         <input id="field" type="range" min="0.1" max="2" value="2" step="0.01">
         <p id="verdict" aria-live="polite"></p>
-        <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-07-certified-prediction.md">Read the certificate experiment ↗</a>
+        <a href="https://github.com/vrindasaluja18/limence/blob/main/results/lab-07-certified-prediction.md">Read the certificate experiment ↗</a>
         </div>
       </article>
     </div>
@@ -235,17 +235,17 @@
         <div class="choices"><button id="mixed">Mixed</button><button id="grouped">Grouped</button></div>
         <output id="saving"></output>
         <p class="legend">Illustration using measured integration steps. It assumes you know each path length in advance. Real scheduling also costs time.</p>
-        <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-01-batching.md">Explore the batching experiment ↗</a>
+        <a href="https://github.com/vrindasaluja18/limence/blob/main/results/lab-01-batching.md">Explore the batching experiment ↗</a>
       </div>
     </div>
   </section>
 
   <section id="python" class="wrap python">
     <h2>Check a strip in Python</h2>
-    <p>Install the library from GitHub in a terminal with Git and Python available. The package is named <code>photon-ring</code> and you import it as <code>prt</code>.</p>
-    <pre><code>python -m pip install "photon-ring[scipy] @ git+https://github.com/vrindasaluja18/photon-ring-integrators"</code></pre>
+    <p>Install the library from GitHub in a terminal with Git and Python available. The package is named <code>limence</code> and you import it as <code>limence</code>.</p>
+    <pre><code>python -m pip install "limence[scipy] @ git+https://github.com/vrindasaluja18/limence"</code></pre>
     <p>Try the strip that crosses the fold. The two edge counts tell you which side needs the extra layer.</p>
-    <pre><code>from prt import certify
+    <pre><code>from limence import certify
 
 lo, hi = 5.30, 5.40
 print(certify.count_images([lo, hi]))   # [2 1]
@@ -253,28 +253,28 @@ print(certify.crosses_fold(lo, hi))     # True</code></pre>
     <p>Change the bounds to <code>5.40, 5.50</code>. Both counts are 1 and the fold test returns <code>False</code>.</p>
     <h3>Inspect one ray</h3>
     <p>Run this example in Python. The first argument sets the impact parameter, which controls how closely the ray passes the black hole. Try changing it from 6 to 8.</p>
-    <pre><code>import prt
+    <pre><code>import limence
 
-ray = prt.ray_differential(6.0, dt=0.25)
+ray = limence.ray_differential(6.0, dt=0.25)
 print(ray["folds"], ray["detJ"])</code></pre>
     <p>At 6, the ray crosses <b>three folds</b>. The final signed area scale, <code>detJ</code>, is about −105,086. Its negative sign tells you the orientation has flipped. This example uses the library’s default camera, separate from the atlas above.</p>
-    <a href="https://github.com/vrindasaluja18/photon-ring-integrators#use-it">See how to trace a batch of rays ↗</a>
+    <a href="https://github.com/vrindasaluja18/limence#use-it">See how to trace a batch of rays ↗</a>
   </section>
 </main>
   <footer class="foot">
     <div class="wrap foot__in">
       <div>
-        <p class="foot__t">photon-ring integrators</p>
+        <p class="foot__t">limence &nbsp;&middot;&nbsp; from Latin <i>limen</i>, a threshold</p>
         <p class="foot__d">
           Built by <a href="https://github.com/vrindasaluja18">Vrinda Saluja</a>, on
           <a href="https://github.com/teerthsharma/caustic">teerthsharma/caustic</a>. MIT licensed.
         </p>
       </div>
       <nav class="foot__l" aria-label="Elsewhere">
-        <a href="https://github.com/vrindasaluja18/photon-ring-integrators">GitHub</a>
-        <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/README.md">README</a>
+        <a href="https://github.com/vrindasaluja18/limence">GitHub</a>
+        <a href="https://github.com/vrindasaluja18/limence/blob/main/README.md">README</a>
         <a href="https://www.linkedin.com/in/vrinda-saluja-rl/">LinkedIn</a>
-        <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/LICENSE">License</a>
+        <a href="https://github.com/vrindasaluja18/limence/blob/main/LICENSE">License</a>
       </nav>
     </div>
   </footer>

@@ -6,7 +6,7 @@ each fold is one more copy of the sky stacked into the same screen.
 
 The loop does one thing: it moves the camera. Nothing is morphed. Every frame is
 re-rendered from the same universal table of `beta(b)`, integrated by
-`prt.geodesic` once, because the map depends on `r0` only through
+`limence.geodesic` once, because the map depends on `r0` only through
 
     b = r0 sin(theta) / sqrt(1 - 2/r0)
 
@@ -35,7 +35,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-import prt.geodesic as g  # noqa: E402
+import limence.geodesic as g  # noqa: E402
 
 W, H = 640, 520
 VIEW_H = 420

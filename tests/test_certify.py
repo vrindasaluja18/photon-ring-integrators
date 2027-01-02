@@ -3,9 +3,9 @@
 import numpy as np
 import pytest
 
-from prt import certify as ctf
-from prt import foldtree as ft
-from prt import geodesic as g
+from limence import certify as ctf
+from limence import foldtree as ft
+from limence import geodesic as g
 
 BC = g.B_CRIT
 
