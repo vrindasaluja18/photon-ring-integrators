@@ -22,9 +22,11 @@
     </a>
     <nav class="nav" aria-label="Sections">
       <a href="#tile">Certificates</a>
+      <a href="#fold">Folds</a>
       <a href="#map">Sky atlas</a>
       <a href="#flight">Physics</a>
       <a href="#instrument">Simulator</a>
+      <a href="#beyond">Beyond</a>
       <a href="#python">Python</a>
     </nav>
     <a class="gh" href="https://github.com/vrindasaluja18/limence">GitHub <span aria-hidden="true">↗</span></a>
@@ -34,18 +36,61 @@
 
 <main id="top">
 
-
-  <section class="opening wrap" id="objects">
+<section class="opening wrap" id="objects">
     <h1>Limence</h1>
     <p class="summary">Named for the Latin <i>limen</i>, a threshold. Limence computes, rather than learns, the thresholds of a lensed image: how many images a pixel has, where they merge, how brightness diverges there, and which of them a camera can resolve at all. Folds below the pixel pitch are sub-liminal &mdash; real, unobservable, and therefore not a training target.</p>
-    <div class="actions"><a href="#fold">See a fold ↓</a><a href="#python">Use in Python</a></div>
+
+    <div class="figures" aria-label="Four measured results">
+      <div class="fig"><b>41</b><span>rays to place every fold to 1e-3, against 4.1&times;10<sup>8</sup> sampling the screen</span></div>
+      <div class="fig"><b>48&nbsp;ms</b><span>to bound the image count of a strip, against 65.6&nbsp;s to find it by tracing</span></div>
+      <div class="fig"><b>0.87&nbsp;%</b><span>of the screen carries more than one image &mdash; and it is the ring</span></div>
+      <div class="fig"><b>2&nbsp;of&nbsp;5</b><span>folds are above one pixel at 2&deg; and 1080 px; the rest are sub-liminal</span></div>
+    </div>
+    <div class="actions"><a href="#tile">What the map decides ↓</a><a href="#python">Use in Python</a></div>
     <figure class="overview">
       <canvas id="paths" width="2000" height="720" aria-label="Light paths around a nonrotating black hole"></canvas>
       <figcaption><span><b>Blue</b> rays escape. <strong>Coral</strong> rays fall into the black hole. Dots show direction, not travel time.</span><button id="motion">Pause animation</button></figcaption>
     </figure>
   </section>
-  <section id="fold" class="wrap explain">
-    <h2>What does one ray leave out?</h2>
+
+<section class="wrap explain" id="tile">
+    <p class="signal">01 &nbsp; / &nbsp; The claim</p>
+    <h2>What the map decides, <em>before you render.</em></h2>
+    <p class="lede">Five things about a lensed image are not properties of the scene. They are properties of the
+      map, and they are computable before any model exists: how many branches cross a pixel, where that count
+      changes, how fast the branches separate there, whether they are above the pixel pitch, and what the
+      Jacobian weight is. A renderer should not be asked to learn any of them.</p>
+    <table class="cert">
+      <caption>Measured on this library, not asserted</caption>
+      <tr><th>certificate</th><th>answer here</th><th>how</th></tr>
+      <tr><td>count</td><td><code>floor(turning / &pi;)</code></td><td>integer, from monotonicity</td></tr>
+      <tr><td>where it changes</td><td><code>turning(b) = n&pi;</code></td><td>one bracketed root</td></tr>
+      <tr><td>order</td><td><code>1.000</code>, <code>|det J| &rarr; 0</code></td><td>fitted local exponent</td></tr>
+      <tr><td>observability</td><td><code>2 of 5</code> folds above one pixel</td><td>an inequality</td></tr>
+      <tr><td>transport</td><td><code>1/|det J|</code> per branch</td><td>ray differentials</td></tr>
+    </table>
+    <p>Suppose you are rendering a strip of pixels near the ring. Can the same number of image layers hold
+      across the strip? Choose one and see what the library knows before it traces anything.</p>
+    <p>Suppose you’re rendering a small strip of pixels near the ring. Can you use the same number of image layers across the whole strip? Choose a strip below to see what the library can tell you before you render it.</p>
+    <div class="tile-demo">
+      <div class="choices" id="regions"><button>Inner strip</button><button>Across the fold</button><button>Outer strip</button></div>
+      <div class="ruler" aria-hidden="true">
+        <div class="band"></div>
+        <span>2 images</span><span>1 image</span>
+        <i>Fold ≈ 5.357</i>
+      </div>
+      <div aria-live="polite">
+        <h3 id="answer"></h3>
+        <p id="decision"></p>
+      </div>
+    </div>
+    <p>Here <code>b</code> measures the ray’s offset in units of black hole mass. For this nonrotating model, the turning angle decreases as <code>b</code> increases outside the shadow. That lets the library bound the image count for the entire strip by checking its edges. This certificate covers the geometry. The scene still supplies the color and brightness.</p>
+    <a href="#python">Run the strip test in Python ↓</a>
+  </section>
+
+<section id="fold" class="wrap explain">
+    <p class="signal">02 &nbsp; / &nbsp; Why a derivative</p>
+    <h2>What does one ray <em>leave out?</em></h2>
     <p>A basic camera ray tells you which point on the sky a pixel sees. Limence also tracks where nearby rays land. That extra information reveals when the image flips.</p>
     <div class="comparison">
       <figure>
@@ -82,25 +127,8 @@
     <p>Watch A and B switch places. At the <strong>fold</strong>, the square shrinks to a line. Its signed area scale, <code>det J</code>, reaches zero and then changes sign. This simplified view keeps the center fixed so you can see the change in orientation.</p>
     <a href="#instrument">Try the fold mask in the simulator ↓</a>
   </section>
-  <section class="wrap explain" id="tile">
-    <h2>What can we certify?</h2>
-    <p>Suppose you’re rendering a small strip of pixels near the ring. Can you use the same number of image layers across the whole strip? Choose a strip below to see what the library can tell you before you render it.</p>
-    <div class="tile-demo">
-      <div class="choices" id="regions"><button>Inner strip</button><button>Across the fold</button><button>Outer strip</button></div>
-      <div class="ruler" aria-hidden="true">
-        <div class="band"></div>
-        <span>2 images</span><span>1 image</span>
-        <i>Fold ≈ 5.357</i>
-      </div>
-      <div aria-live="polite">
-        <h3 id="answer"></h3>
-        <p id="decision"></p>
-      </div>
-    </div>
-    <p>Here <code>b</code> measures the ray’s offset in units of black hole mass. For this nonrotating model, the turning angle decreases as <code>b</code> increases outside the shadow. That lets the library bound the image count for the entire strip by checking its edges. This certificate covers the geometry. The scene still supplies the color and brightness.</p>
-    <a href="#python">Run the strip test in Python ↓</a>
-  </section>
-  <section class="atlas-room" id="map">
+
+<section class="atlas-room" id="map">
     <div class="wrap">
       <p class="signal">Camera distance &nbsp; / &nbsp; 30 M</p>
       <div class="spread">
@@ -124,7 +152,8 @@
       <p class="legend">Simulated star field · Longitude / latitude · Grid lines are 30° apart. Both views use the same stars. The camera view bends the grid using Schwarzschild ray paths.</p>
     </div>
   </section>
-  <section id="flight" class="wrap flight" aria-label="From a ray to a certificate">
+
+<section id="flight" class="wrap flight" aria-label="From a ray to a certificate">
     <div class="chapters">
       <article>
         <figure class="scope"><canvas width="1200" height="1000" aria-label="A bundle of rays passing a black hole"></canvas><figcaption></figcaption></figure>
@@ -140,7 +169,7 @@
         <figure class="scope"><canvas width="1200" height="1000" aria-label="Finding folds with 64 samples"></canvas><figcaption></figcaption></figure>
         <div class="lesson">
         <small>02 / Lab 04</small>
-        <h2>Spend your rays where the sky <em>folds.</em></h2>
+        <h2>The folds are <em>computable</em>, not just findable.</h2>
         <p>Suppose you have 64 rays to find the thin rings in a render. Spread them evenly across the screen and most land far from the shadow.</p>
         <p>Move the slider to pack more rays near the rim. The coral marks show three folds from Lab 04. Each blue band marks a sign change. A wide band can hide several folds, so narrow it before placing your next ray.</p>
         <label for="spacing">Even spacing <span>Log spacing</span></label>
@@ -154,6 +183,9 @@
         <div class="lesson">
         <small>03 / Labs 06–07</small>
         <h2>Which rings can your camera <em>see?</em></h2>
+          <p class="lede">Blindness is an inequality, not a hard case: at 2&deg; and 1080 pixels the pitch is
+            larger than the gap between the third and fourth fold, so the fourth cannot be labelled by any
+            sampler at that resolution. It leaves the target space; it does not become a hard example.</p>
         <p>For a nonrotating black hole, the total turning angle determines the image count. Its crossings at multiples of π locate the folds. The library can bound the count across a tile and tell a renderer where it needs multiple images.</p>
         <p>Near a simple fold, <code>|det J|</code> shrinks linearly with distance. A model can fit the smooth emission separately from the sharp magnification factor <code>1 / |det J|</code>.</p>
         <p>Try a narrower field. At the same 1,080 pixels, a smaller pixel pitch separates another pair of rings. Use that limit to choose which rings to label when training a renderer.</p>
@@ -165,7 +197,8 @@
       </article>
     </div>
   </section>
-  <section class="hero" id="instrument">
+
+<section class="hero" id="instrument">
     <div class="wrap">
 
       <div class="hero__head">
@@ -221,10 +254,58 @@
 
     </div>
   </section>
-  <section id="labs" class="wrap workshop">
-    <p class="signal">Rendering lab &nbsp; / &nbsp; 01–03</p>
+
+  <section class="wrap explain" id="beyond">
+    <p class="signal">03 &nbsp; / &nbsp; Not only black holes</p>
+    <h2>The black hole is <em>instance one.</em></h2>
+    <p class="lede">Two things can change a count, and they are not the same. A <b>periodic target</b> opens one
+      branch at a time, at a multiple of a period. A <b>turning point</b> opens two branches together, at a
+      critical point of the map. The black hole is the first kind; a surface seen at a grazing angle &mdash;
+      layered depth, occlusion, any oblique projection &mdash; is the second.</p>
+    <table class="cert">
+      <caption>Same five questions, same code, opposite singular limit</caption>
+      <tr><th></th><th>instance #1: black hole</th><th>instance #2: grazing surface</th></tr>
+      <tr><td>count</td><td><code>floor(turning / &pi;)</code></td><td>branches of <code>s(x)</code></td></tr>
+      <tr><td>changes at</td><td><code>turning = n&pi;</code> (level)</td><td><code>s&prime;(x) = 0</code> (turning point)</td></tr>
+      <tr><td>order, measured</td><td><b>1.000</b></td><td><b>2.000</b></td></tr>
+      <tr><td>singular limit</td><td><code>|det J| &rarr; 0</code></td><td><code>|det J| &rarr; &infin;</code></td></tr>
+      <tr><td>multi-branch share</td><td>0.87&nbsp;%</td><td>2.95&nbsp;%</td></tr>
+    </table>
+    <p>Same sparsity in both: about 97&nbsp;% of the image is single-valued, one to three percent carries the
+      multiplicity, and that is where the picture is interesting. The certificate is what tells you which case
+      you are in &mdash; a model cannot infer it from data, because in both cases the data looks like a smooth
+      image.</p>
+    <p class="quiet-p"><b>What is not new.</b> The integer is the Maslov index (Berry, catastrophe optics, 1976);
+      the <code>e<sup>&minus;&pi;</sup></code> spacing of the subrings is the Johnson et al. (2020) demagnification
+      with Lyapunov exponent <code>&gamma; = &pi;</code>; the sum over preimages is metaplectic geometrical optics;
+      fold-aware rendering has a 2026 neighbour that detects <code>det J = 0</code> by thresholding; the estimator itself, and combining strategies by their variance, is multiple importance sampling (Veach, 1997) &mdash; see <code>results/lab-05-veach.md</code> for which of his results the sampler here already relies on. What is new
+      here is the fold <i>positions</i> as roots of a monotone integral, the two-mechanism split above, and the
+      blindness inequality.</p>
+  </section>
+
+  <section class="wrap explain" id="limits">
+    <p class="signal">04 &nbsp; / &nbsp; The ledger</p>
+    <h2>What did <em>not</em> work.</h2>
+    <p class="lede">The week-one hypothesis was that symplectic integrators conserve image flux where RK4 leaks
+      it. Every metric says no: the Liouville volume of the 4&times;4 phase-space Jacobian is <code>1.000000</code>
+      for both, and the rendered image is unchanged. The hypothesis is recorded here rather than quietly
+      dropped, because a page with only wins is not evidence.</p>
+    <p>What survives is narrower: conservation and geometry are different things, and an image depends on the
+      second. Energy is conserved to roundoff by Verlet and Yoshida and to <code>1.1e-3</code> by RK4 at
+      <code>b = 5.3</code>, and it buys nothing measurable for the picture.</p>
+    <p class="quiet-p"><b>Not claimed.</b> No world-model benchmark has been run. Instance #2 is a proxy for
+      layered depth, not a dataset. The next experiment is the one that would turn the framework into a result:
+      take an occlusion-heavy dataset, compute certificates for the observation map, and compare a model trained
+      on the image against one trained on <code>image &times; |det J|</code> with the count and normalisation
+      supplied.</p>
+  </section>
+
+<section id="labs" class="wrap workshop">
+    <p class="signal">Appendix &nbsp; / &nbsp; where the frame time goes</p>
     <div class="spread">
       <h2>Who’s holding up <em>the frame?</em></h2>
+      <p class="quiet-p">Not part of the claim: an implementation note. It assumes you know each path length in
+        advance, which a real scheduler does not.</p>
       <p>Imagine rendering a movie of a black hole. Your processor handles four rays together. When one ray loops around the hole, its three neighbors finish early and wait.</p>
     </div>
     <div class="bench">
@@ -240,7 +321,7 @@
     </div>
   </section>
 
-  <section id="python" class="wrap python">
+<section id="python" class="wrap python">
     <h2>Check a strip in Python</h2>
     <p>Install the library from GitHub in a terminal with Git and Python available. The package is named <code>limence</code> and you import it as <code>limence</code>.</p>
     <pre><code>python -m pip install "limence[scipy] @ git+https://github.com/vrindasaluja18/limence"</code></pre>
@@ -257,9 +338,19 @@ print(certify.crosses_fold(lo, hi))     # True</code></pre>
 
 ray = limence.ray_differential(6.0, dt=0.25)
 print(ray["folds"], ray["detJ"])</code></pre>
+    <h3>The same five questions, no physics</h3>
+    <p><code>certify_map</code> takes callables, so the certificates work on any scalar map &mdash; here a height
+      field seen at a grazing angle.</p>
+    <pre><code>from limence import certify_map as cm
+
+s = lambda x: (0.35 * __import__("numpy").sin(1.3*x) + 0.12 * __import__("numpy").sin(3.1*x)) * 0.866 - 0.5*x
+crits = cm.critical_points(lambda x: 0.866 * (0.455*__import__("numpy").cos(1.3*x) + 0.372*__import__("numpy").cos(3.1*x)) - 0.5, -0.5, 12.0)
+print(len(crits))                       # 6 turning points
+print(cm.local_order(s, crits[0]))      # 2.000  -> branches open in pairs</code></pre>
     <p>At 6, the ray crosses <b>three folds</b>. The final signed area scale, <code>detJ</code>, is about −105,086. Its negative sign tells you the orientation has flipped. This example uses the library’s default camera, separate from the atlas above.</p>
     <a href="https://github.com/vrindasaluja18/limence#use-it">See how to trace a batch of rays ↗</a>
   </section>
+
 </main>
   <footer class="foot">
     <div class="wrap foot__in">
