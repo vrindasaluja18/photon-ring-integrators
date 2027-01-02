@@ -1,9 +1,9 @@
 /* Scalar RK4 null-geodesic kernel, struct-of-arrays.
  *
- * Same expression tree as src/prt/geodesic.py::_integrate_many_numpy, one ray
+ * Same expression tree as src/limence/geodesic.py::_integrate_many_numpy, one ray
  * per iteration: the batched numpy kernel compacts the active set every step,
  * this one simply exits each ray's loop when it is done. Built -O3 -march=native
- * by prt/backends_c.py at first use; nothing here is hand-vectorised, and
+ * by limence/backends_c.py at first use; nothing here is hand-vectorised, and
  * results/lab02-c-kernel.md explains why that is deliberate.
  *
  * Units: G = c = M = 1. Horizon r = 2m, "escaped" when r > D moving outward.
