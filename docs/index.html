@@ -5,12 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>photon-ring integrators — every pixel is a derivative</title>
 <meta name="description" content="A Schwarzschild lens rendered live in the browser, with its Jacobian: folds where det J changes sign, sheets where the map repeats. A ray tracer that reports its own blind spots.">
-<meta name="theme-color" content="#05070B">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305070B'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='none' stroke='%2399DAFF' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%2399DAFF'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=flight">
+<meta name="theme-color" content="#10100F">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2310100F'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='none' stroke='%23FFB769' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23FFB769'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=orbit2">
 </head>
 <body>
 
@@ -24,11 +21,10 @@
       Photon Ring
     </a>
     <nav class="nav" aria-label="Sections">
-      <a href="#flight">Ray flight</a>
-      <a href="#certificate">Certificate</a>
+      <a href="#flight">Physics</a>
+      <a href="#map">Sky atlas</a>
       <a href="#instrument">Simulator</a>
-      <a href="#numbers">Audit</a>
-      <a href="#kernels">Labs</a>
+      <a href="#labs">Rendering lab</a>
     </nav>
     <a class="gh" href="https://github.com/vrindasaluja18/photon-ring-integrators">GitHub <span aria-hidden="true">↗</span></a>
   </div>
@@ -54,7 +50,7 @@
     <div class="wrap intro">
       <p class="signal">Schwarzschild optics &nbsp; / &nbsp; M = 1</p>
       <h1>Photon Ring<br><span>Integrators</span></h1>
-      <p class="summary">Trace light around a black hole. See how gravity bends a single sky into multiple images, then measure where those images fold.</p>
+      <p class="summary">A ray tracer that follows light and its neighbors. Explore how one star becomes many images, and which rings a camera can resolve.</p>
       <div class="actions"><a href="#instrument">Launch simulator <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3L15 15M4 15H15V4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a><a href="#flight">Follow a ray ↓</a></div>
     </div>
     <div class="strip wrap"><span>Fig. 01 &nbsp; / &nbsp; Black hole illustration</span><button id="motion">Ⅱ &nbsp; Pause motion</button></div>
@@ -62,37 +58,42 @@
 
   <section id="flight" class="wrap flight" aria-label="From a ray to a certificate">
     <figure class="scope">
-      <canvas width="1200" height="1000" aria-label="Ray paths, a folding grid, convergence measurements, and detector resolution"></canvas>
+      <canvas width="1200" height="1000" aria-label="Ray paths, a folding grid, fold sampling, and detector resolution"></canvas>
       <figcaption></figcaption>
     </figure>
     <div class="chapters">
       <article>
         <small>01 / Tracing light</small>
-        <h2>Start at the eye.</h2>
-        <p>Pick a pixel and follow its light backwards. The blue paths reach the sky. The pink ones end at the horizon. Between them, a tiny change in aim can send a ray around the hole for another half turn.</p>
+        <h2>Start at <em>the eye.</em></h2>
+        <p>Pick a pixel and follow its light backwards. The gold paths reach the sky. The pink ones end at the horizon. Between them, a tiny change in aim can send a ray around the hole for another half turn.</p>
         <p>Labs 01–03 time bundles of these rays. A batch that advances in lockstep has to wait for its last orbiting ray, even when every other path has finished.</p>
-        <a href="#kernels">Compare the four kernels ↓</a>
+        <a href="#labs">Try grouping rays ↓</a>
       </article>
       <article>
         <small>02 / The fold</small>
-        <h2>Watch a pixel turn inside out.</h2>
+        <h2>Watch a pixel turn <em>inside out.</em></h2>
         <p>Give the pixel a tiny square of neighbors. The Jacobian <code>J</code> tracks how that square changes on the sky. Its signed area scale, <code>det J</code>, falls to zero as one direction collapses. Across the fold, the corners come back in reverse order.</p>
-        <p>Lab 04 uses that sign change to narrow the search. Its index located four folds with just 41 traced rays at a tolerance of 0.001 in log distance.</p>
-        <a href="#map">Inspect the live map ↓</a>
+        <p>Watch the density reading. Squeeze the same samples into half the area and their density doubles. When several paths land on the same patch, add the contribution from each sheet.</p>
+        <p>Use the sign to spot where a texture will flip. For a reliable ring position, repeat the trace with half the step size. Lab 05 shows how a coarse step can shift the apparent ring.</p>
+        <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-05-veach.md">See the step-size experiment ↗</a>
+        <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-08-transport.md">Explore density in Lab 08 ↗</a>
       </article>
       <article>
-        <small>03 / The correction</small>
-        <h2>The extra angle was in the code.</h2>
-        <p>One more half turn should put the next fold about π away in log distance. Lab 04 measured an average near 3.19. We initially ruled out numerical error.</p>
-        <p>Lab 05 halved the integration step repeatedly. Near the photon sphere, small errors in orbital phase accumulate. The spacing inferred over the deepest interval converged to 3.165. On a shorter interval the reference result came within 0.1% of π.</p>
-        <a href="#numbers">Read the separate 59-collision audit ↓</a>
+        <small>03 / Lab 04</small>
+        <h2>Spend your rays where the sky <em>folds.</em></h2>
+        <p>Suppose you have 64 rays to find the thin rings in a render. Spread them evenly across the screen and most land far from the shadow.</p>
+        <p>Move the slider to pack more rays near the rim. The pink marks show three folds from Lab 04. Each gold band marks a sign change. A wide band can hide several folds, so narrow it before placing your next ray.</p>
+        <label for="spacing">Even spacing <span>Log spacing</span></label>
+        <input type="range" id="spacing" min="0" max="100" value="0">
+        <output id="found"></output>
+        <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-04-fold-index.md">Explore fold sampling ↗</a>
       </article>
       <article id="certificate">
         <small>04 / Labs 06–07</small>
-        <h2>What can a pixel prove?</h2>
+        <h2>Which rings can your camera <em>see?</em></h2>
         <p>For a nonrotating black hole, the total turning angle determines the image count. Its crossings at multiples of π locate the folds. The library can bound the count across a tile and tell a renderer where it needs multiple images.</p>
         <p>Near a simple fold, <code>|det J|</code> shrinks linearly with distance. A model can fit the smooth emission separately from the sharp magnification factor <code>1 / |det J|</code>.</p>
-        <p>Try a narrower field. At the same 1,080 pixels, a smaller pixel pitch separates another pair of rings. This test certifies resolution under the lab’s camera model. It says nothing about the color of the gas.</p>
+        <p>Try a narrower field. At the same 1,080 pixels, a smaller pixel pitch separates another pair of rings. Use that limit to choose which rings to label when training a renderer.</p>
         <label for="field">Field of view <output id="angle">2.00°</output></label>
         <input id="field" type="range" min="0.1" max="2" value="2" step="0.01">
         <p id="verdict" aria-live="polite"></p>
@@ -100,13 +101,36 @@
       </article>
     </div>
   </section>
-  <!-- ------------------------------------------------------- instrument -->
+  <section class="atlas-room" id="map">
+    <div class="wrap">
+      <p class="signal">Sky atlas &nbsp; / &nbsp; Camera at 30 M</p>
+      <div class="spread">
+        <h2>Where did that light <em>come from?</em></h2>
+        <p>Touch the camera image to trace a ray back to the source sky. Try the bright rim. A tiny move there can send the marker across a whole constellation.</p>
+      </div>
+      <div class="maps">
+        <figure>
+          <figcaption>01 &nbsp; Camera image <span id="direction"></span></figcaption>
+          <canvas id="camera" width="864" height="540" tabindex="0" aria-label="Lensed camera. Choose a ray with the arrow keys or pointer."></canvas>
+        </figure>
+        <figure>
+          <figcaption>02 &nbsp; Source sky <span id="location"></span></figcaption>
+          <canvas id="sky" width="864" height="540" aria-label="Longitude and latitude on the simulated sky"></canvas>
+        </figure>
+      </div>
+      <div class="experiments">
+        <div id="presets"><button>Outer sky</button><button>Near the rim</button><button>Shadow</button><button>Scan the rim</button></div>
+        <p id="origin" aria-live="polite"></p>
+      </div>
+      <p class="legend">Simulated star field · Longitude / latitude · Grid lines are 30° apart. Both views use the same stars. The camera view bends the grid using Schwarzschild ray paths.</p>
+    </div>
+  </section>
   <section class="hero" id="instrument">
     <div class="wrap">
 
       <div class="hero__head">
         <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>Schwarzschild null geodesics · live in this tab</p>
-        <h2>One sky, many images</h2>
+        <h2>One sky, <em>many images</em></h2>
         <p class="lede">Drag the sky and watch a star appear in more than one place. Each light path gives you a different view of the same star. Turn on <strong>Sheet index</strong> to distinguish those views, or <strong>Fold mask</strong> to see where neighboring rays reverse their order.</p>
       </div>
 
@@ -155,324 +179,28 @@
         </div>
       </div>
 
-      <p class="fineprint">
-        The GPU does not integrate anything. The map θ → β is one-dimensional, so it is solved once
-        on the CPU — 2048 samples of <code>u″ = −u + 3u²</code> in <code>u = 1/r</code>, RK4 — and the
-        shader only warps and samples it. The same equation is in <code>prt.geodesic</code>.
-      </p>
     </div>
   </section>
-
-  <!-- -------------------------------------------------------------- map -->
-  <section class="sect" id="map">
-    <div class="wrap">
-      <div class="sect__head">
-        <h2>The map, unfolded</h2>
-        <p class="lede lede--narrow">
-          Because the lens is spherically symmetric, the whole picture is one curve: screen angle
-          <code>θ</code> against sky angle <code>β</code>. Plot it without folding <code>β</code> back
-          into a circle and the structure is visible directly.
-        </p>
-      </div>
-
-      <figure class="atlas">
-        <canvas id="atlas" aria-label="The map from screen angle theta to sky angle beta, unfolded: a curve descending through beta equals 2 pi, pi and 0, with the fold points marked"></canvas>
-        <figcaption>
-          <b>The map.</b> The horizontal axis is warped in
-          <code>u = asinh((θ − θ<sub>c</sub>)/w)</code> — the coordinate in which the folds are evenly
-          spaced, not the coordinate in which the screen is. Every crossing of
-          <code>β = kπ</code> is a fold: <code>sin β = 0</code> kills the tangential factor of
-          <code>det J</code> and the magnification runs away. Between crossings the map is one-to-one,
-          and each band is another copy of the sky — a sheet. The two innermost folds sit within
-          a pixel of the shadow edge at this radius, which is the whole problem the fold index
-          solves: the interesting structure is not uniformly distributed in the coordinate you
-          are drawing it in.
-        </figcaption>
-      </figure>
-
-      <div class="cols cols--3">
-        <div class="card">
-          <p class="card__n"><span id="ro-folds">—</span></p>
-          <p class="card__k">folds in the map, here</p>
-          <p class="card__d">Counted live: sign changes of <code>det J</code> across the table, not typed in.</p>
-        </div>
-        <div class="card">
-          <p class="card__n">π</p>
-          <p class="card__k">spacing of the folds in <code>u</code></p>
-          <p class="card__d">One more half-orbit buys one more fold. Measured gaps: 3.214, 3.148, 3.204.</p>
-        </div>
-        <div class="card">
-          <p class="card__n">∞</p>
-          <p class="card__k">sheets as <code>b → b<sub>c</sub></code></p>
-          <p class="card__d">The ladder accumulates at the critical impact parameter <code>3√3</code>. That pile-up is the photon ring.</p>
-        </div>
-      </div>
-
-      <div class="note">
-        <p>
-          <b>Folds and sheets are different failures.</b> A fold is where the map stops being locally
-          invertible: two neighbouring rays land on the same piece of sky and the image tears. A sheet
-          is where the map is perfectly well behaved but many-to-one — the same sky copied, compressed
-          and stacked. The fold detector catches the first. The sheet index is what tells you the
-          photon ring is the second.
-        </p>
-      </div>
+  <section id="labs" class="wrap workshop">
+    <p class="signal">Rendering lab &nbsp; / &nbsp; 01–03</p>
+    <div class="spread">
+      <h2>Who’s holding up <em>the frame?</em></h2>
+      <p>Imagine rendering a movie of a black hole. Your processor handles four rays together. When one ray loops around the hole, its three neighbors finish early and wait.</p>
     </div>
-  </section>
-
-  <!-- ----------------------------------------------------------- sensor -->
-  <section class="sect" id="sensor">
-    <div class="wrap">
-      <div class="sect__head">
-        <h2>A renderer is a sensor model</h2>
-        <p class="lede lede--narrow">
-          Physical AI is trained against simulated sensors. A policy learns what a camera, a lidar, a
-          fisheye sees — and it learns it from a ray tracer. So the credibility of the training signal
-          is the credibility of the renderer, and the part a renderer usually refuses to talk about is
-          how its own image deforms.
-        </p>
-      </div>
-
-      <figure class="dgm">
-        <svg viewBox="0 0 860 268" role="img" aria-label="Two lanes: the standard per-ray pipeline from world state through ray generation, BVH traversal, hit and miss programs to radiance; and a second lane carrying the ray's derivative through the same traversal to det J, a sign test, and the fold mask and sheet index.">
-          <defs>
-            <marker id="ah" viewBox="0 0 6 6" refX="5.4" refY="3" markerWidth="5" markerHeight="5" orient="auto">
-              <path d="M0 0 L6 3 L0 6 Z"/>
-            </marker>
-          </defs>
-          <g class="lane">
-            <text class="lane__t" x="8" y="20">per ray</text>
-            <g class="box"><rect x="8" y="34" width="148" height="54" rx="7"/><text class="k" x="20" y="56">world state</text><text class="s" x="20" y="73">geometry · camera</text></g>
-            <path class="ar" d="M158 61 H180"/>
-            <g class="box"><rect x="182" y="34" width="148" height="54" rx="7"/><text class="k" x="194" y="56">ray generation</text><text class="s" x="194" y="73">one ray per pixel</text></g>
-            <path class="ar" d="M332 61 H354"/>
-            <g class="box"><rect x="356" y="34" width="148" height="54" rx="7"/><text class="k" x="368" y="56">traversal</text><text class="s" x="368" y="73">box, box, box, leaf</text></g>
-            <path class="ar" d="M506 61 H528"/>
-            <g class="box"><rect x="530" y="34" width="148" height="54" rx="7"/><text class="k" x="542" y="56">hit · miss</text><text class="s" x="542" y="73">eight program types</text></g>
-            <path class="ar" d="M680 61 H702"/>
-            <g class="box"><rect x="704" y="34" width="148" height="54" rx="7"/><text class="k" x="716" y="56">radiance</text><text class="s" x="716" y="73">what the sensor sees</text></g>
-          </g>
-
-          <path class="link" d="M430 90 V150"/>
-          <text class="link__t" x="440" y="124">carried, not recomputed</text>
-
-          <g class="lane lane--deriv">
-            <text class="lane__t" x="8" y="146">per ray, differentiated</text>
-            <g class="box"><rect x="8" y="160" width="148" height="54" rx="7"/><text class="k" x="20" y="182">ray + ∂ray</text><text class="s" x="20" y="199">a 2 × 2 footprint</text></g>
-            <path class="ar" d="M158 187 H180"/>
-            <g class="box"><rect x="182" y="160" width="148" height="54" rx="7"/><text class="k" x="194" y="182">transport</text><text class="s" x="194" y="199">linearise the geodesic</text></g>
-            <path class="ar" d="M332 187 H354"/>
-            <g class="box"><rect x="356" y="160" width="148" height="54" rx="7"/><text class="k" x="368" y="182">det J</text><text class="s" x="368" y="199">area of the footprint</text></g>
-            <path class="ar" d="M506 187 H528"/>
-            <g class="box"><rect x="530" y="160" width="148" height="54" rx="7"/><text class="k" x="542" y="182">sign test</text><text class="s" x="542" y="199">did it flip?</text></g>
-            <path class="ar" d="M680 187 H702"/>
-            <g class="box box--out"><rect x="704" y="160" width="148" height="54" rx="7"/><text class="k" x="716" y="182">fold · sheet</text><text class="s" x="716" y="199">where the map tears</text></g>
-          </g>
-
-          <text class="foot" x="8" y="248">the top lane is OptiX: raygen, intersection, any-hit, closest-hit, miss, exception, and two callables, dispatched through a shader binding table</text>
-        </svg>
-      </figure>
-
-      <div class="cols cols--3">
-        <div class="card card--flat">
-          <p class="card__k">Where the sensor is blind</p>
-          <p class="card__d">
-            <code>det J = 0</code> means the image cannot be locally inverted: no amount of
-            post-processing recovers the world there. Silhouettes, grazing incidence, caustics and
-            total internal reflection are the same statement in an ordinary scene.
-          </p>
-        </div>
-        <div class="card card--flat">
-          <p class="card__k">Where the sensor is redundant</p>
-          <p class="card__d">
-            A sheet is the same radiance arriving twice. A policy trained on such a view learns a
-            one-to-one assumption that is false, and the error shows up as flicker — the visual
-            signature of aliasing across a fold.
-          </p>
-        </div>
-        <div class="card card--flat">
-          <p class="card__k">Where to put the samples</p>
-          <p class="card__d">
-            The fold set is a thin region of the image, so a uniform grid mostly misses it — the same
-            argument ReSTIR makes about light paths. Placing rays by the derivative took
-            <b>41</b> instead of <b>4·10⁸</b>.
-          </p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ----------------------------------------------------------- beyond -->
-  <section class="sect sect--beyond" id="beyond">
-    <div class="wrap">
-      <div class="split">
-        <div>
-          <h2>Not only black holes</h2>
-          <p class="lede">
-            The library is a Schwarzschild integrator because a black hole is the one lens whose fold
-            set you can write down exactly: <code>b<sub>c</sub> = 3√3</code>, no fitting, no
-            approximation to argue about. That makes it a test case, not a subject.
-          </p>
-          <p>
-            The machinery is general. Any ray tracer defines a map from its sensor to the world, and
-            that map has a Jacobian. Where the Jacobian vanishes the renderer is guessing; where it
-            repeats, the renderer is counting. A path tracer accumulates the same information as
-            noise, and a neural denoiser spends its capacity learning it back. Here it is computed,
-            once, per ray, and kept.
-          </p>
-          <p class="quiet-p">
-            The fold index in this repository is the same argument applied to the sampling problem:
-            a bounding-volume hierarchy over rays, whose box is an interval enclosure of
-            <code>det J</code>, pruning every interval that cannot contain a zero.
-          </p>
-        </div>
-
-        <div class="stack">
-          <figure class="shot">
-            <img src="img/space-and-light.svg" width="760" height="474" loading="lazy"
-                 alt="A black hole drawn three ways: the embedded metric as a funnel, six null geodesics coloured by redshift, and the shadow with its photon ring seen from infinity.">
-            <figcaption>Space, light, and what survives — from the integrator, not from a renderer.</figcaption>
-          </figure>
-          <figure class="shot">
-            <img src="img/footprint.gif" width="980" height="440" loading="lazy"
-                 alt="Left: one ray bending past the shadow. Right: det J along that ray, collapsing through zero at the photon sphere and leaving negative.">
-            <figcaption>One ray at <code>b = 1.15 b<sub>c</sub></code>: <code>det J</code> passes through zero and changes sign.</figcaption>
-          </figure>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ---------------------------------------------------------- numbers -->
-  <section class="sect" id="numbers">
-    <div class="wrap">
-      <div class="sect__head">
-        <h2>The numbers, and the one we got wrong</h2>
-      </div>
-
-      <div class="split split--top">
-        <div>
-          <p class="mini-h">Where the folds sit</p>
-          <p class="mini-p">
-            On a screen at <code>D = 800</code>, in <code>u = ln(b/b<sub>c</sub> − 1)</code>:
-          </p>
-          <table class="tbl">
-            <thead><tr><th>fold</th><th class="r">u</th><th class="r">gap</th></tr></thead>
-            <tbody>
-              <tr><td>1</td><td class="r">−13.049</td><td class="r">3.214</td></tr>
-              <tr><td>2</td><td class="r">−9.834</td><td class="r">3.148</td></tr>
-              <tr><td>3</td><td class="r">−6.686</td><td class="r">3.204</td></tr>
-              <tr><td>4</td><td class="r">−3.483</td><td class="r">—</td></tr>
-            </tbody>
-          </table>
-          <p class="mini-p">
-            These are the original Lab 04 estimates. Lab 05 found a step-size bias in the deepest gap. Each fold costs one more half-orbit,
-            which is why the ladder is geometric in <code>b</code> and even in <code>u</code>.
-          </p>
-        </div>
-
-        <div>
-          <p class="mini-h">What it costs to find one</p>
-          <p class="mini-p">To place every fold within <code>10⁻³</code> in <code>u</code>:</p>
-          <div class="costs">
-            <div class="cost">
-              <p class="cost__n" data-count="408659426">0</p>
-              <p class="cost__k">rays, uniform in <code>b</code></p>
-              <p class="cost__d">and it still misses the deepest fold</p>
-            </div>
-            <div class="cost">
-              <p class="cost__n" data-count="13046">0</p>
-              <p class="cost__k">rays, uniform in <code>u</code></p>
-              <p class="cost__d">the same screen, in the coordinate the folds are even in</p>
-            </div>
-            <div class="cost">
-              <p class="cost__n cost__n--hot" data-count="41">0</p>
-              <p class="cost__k">rays, with the fold index</p>
-              <p class="cost__d">a tree over rays, pruning intervals that cannot contain zero</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="wrong">
-        <p class="wrong__n">59<small>of 59</small></p>
-        <div>
-          <p class="mini-h">Same sheet, every time</p>
-          <p class="mini-p">
-            An earlier version of this page claimed the doubled-up photons sat on different sheets —
-            which would have been a feature. The sheet label says otherwise. At a
-            <code>4·10⁻³</code> radian texel, every collision the audit finds is on the same sheet: 59
-            of 59. The far-collision column was measuring lost resolution near a fold, not a second
-            image. The claim is withdrawn in the README, and the test that would have caught it is in
-            the suite.
-          </p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ---------------------------------------------------------- kernels -->
-  <section class="sect" id="kernels">
-    <div class="wrap">
-      <div class="sect__head">
-        <h2>Four kernels, one verdict per ray</h2>
-        <p class="lede lede--narrow">
-          They agree on the integers — step count, captured or escaped — even where they disagree in
-          the last bits of position. That is the property the tests hold them to, and the reason all
-          four exist.
-        </p>
-      </div>
-
-      <div class="split split--top">
-        <div class="tblwrap">
-          <table class="tbl">
-            <thead><tr><th>kernel</th><th class="r">rays/s</th><th class="r">same steps</th><th class="r">max |Δx|</th></tr></thead>
-            <tbody>
-              <tr><td><code>python loop</code></td><td class="r">18</td><td class="r">yes</td><td class="r">0</td></tr>
-              <tr><td><code>numpy batch</code></td><td class="r">2 511</td><td class="r">yes</td><td class="r">0</td></tr>
-              <tr><td><code>numba rk4</code></td><td class="r">18 940</td><td class="r">yes</td><td class="r">1.1e-16</td></tr>
-              <tr class="hot-row"><td><code>c rk4</code></td><td class="r">20 197</td><td class="r">yes</td><td class="r">0</td></tr>
-            </tbody>
-          </table>
-          <p class="mini-p mini-p--after">
-            The C kernel ships with <code>-ffp-contract=off</code>. The default fuses multiply-adds,
-            loses twenty times the agreement with the reference and buys 1.7 %. <code>-ffast-math</code>
-            is the real 2.8×, and it is declined: a physics library that cannot reproduce its own
-            reference run is not fast, it is unverified.
-          </p>
-        </div>
-        <figure class="shot">
-          <img class="fig-invert" src="img/fig4_kernels.png" width="1240" height="680" loading="lazy"
-               alt="Bar chart of rays per second for the Python loop, numpy batch, numba and C kernels, plus the ffast-math variant.">
-          <figcaption>One bundle, same verdicts, six builds.</figcaption>
-        </figure>
-      </div>
-
-      <div class="repro">
-        <p class="mini-h">Check it</p>
-        <div class="code">
-          <div class="code__h"><span>shell</span><button class="copy" data-copy="c1">copy</button></div>
-          <pre id="c1"><code>pip install -e ".[dev]"                    # numpy only; numba and scipy are extras
-pytest -q                                  # 93 passed, 3 skipped
-python lab/lab04_fold_index.py             # where the folds are, what they cost
-python scripts/animation_space_light.py    # the plate, from the integrator</code></pre>
-        </div>
-        <div class="links">
-          <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-01-batching.md">Lab 01 — what batching buys</a>
-          <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-02-c-kernel.md">Lab 02 — the C kernel and the flags</a>
-          <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/lab/lab03_animate.py">Lab 03 — lockstep animation</a>
-          <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-04-fold-index.md">Lab 04 — the fold index</a>
-          <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-05-veach.md">Lab 05 — sampling and phase error</a>
-          <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-06-blind-folds.md">Lab 06 — detector limits</a>
-          <a href="#certificate">Lab 07 — test the certificate ↑</a>
-          <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/docs/design.md">Design — modules and failure modes</a>
-        </div>
+    <div class="bench">
+      <canvas width="980" height="640" id="batch" aria-label="Three batches of four paths. Solid bars represent integration steps and dotted lines represent waiting."></canvas>
+      <div>
+        <h3>Reorder the same twelve rays.</h3>
+        <p>Group paths of similar length and replay the frame. The longest path sets the pace in each group. The dotted tails show time spent waiting.</p>
+        <div class="choices"><button id="mixed">Mixed</button><button id="grouped">Grouped</button></div>
+        <output id="saving"></output>
+        <p class="legend">Illustration using measured integration steps. It assumes you know each path length in advance. Real scheduling also costs time.</p>
+        <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-01-batching.md">Explore the batching experiment ↗</a>
       </div>
     </div>
   </section>
 
 </main>
-
   <footer class="foot">
     <div class="wrap foot__in">
       <div>
@@ -492,7 +220,7 @@ python scripts/animation_space_light.py    # the plate, from the integrator</cod
   </footer>
 
 <script type="module">
-  import { mount, chrome } from './assets/lens.js?v=flight';
+  import { mount, chrome } from './assets/lens.js?v=orbit2';
   const motion = document.querySelector('#motion');
   function setMotion(paused) {
     document.querySelector('.opening').classList.toggle('paused', paused);
@@ -500,7 +228,8 @@ python scripts/animation_space_light.py    # the plate, from the integrator</cod
   }
   setMotion(matchMedia('(prefers-reduced-motion: reduce)').matches);
   motion.onclick = () => setMotion(!motion.closest('.opening').classList.contains('paused'));
-  import './assets/flight.js';
+  import './assets/flight.js?v=orbit2';
+  import './assets/atlas.js?v=orbit2';
   chrome();
   mount();
 </script>
