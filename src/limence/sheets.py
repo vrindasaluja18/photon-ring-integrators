@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import numpy as np
 
-__all__ = ["sheet_labels", "collision_split"]
+__all__ = ["sheet_labels", "collision_split", "sky_angle", "sheet_index", "preimages"]
 
 
 def sheet_labels(detJ, b=None):
@@ -72,3 +72,79 @@ def collision_split(dirs, sheet, texels, near=1):
                          far=len(far), far_same_sheet=far_same,
                          far_diff_sheet=len(far) - far_same))
     return rows
+
+# ------------------------------------------------------------------ the map, forward
+def sky_angle(b, D=800.0, m: float = 1.0):
+    """Where the ray at screen radius `b` ends up, as an angle from the optical axis.
+
+    A pinhole ray leaves at screen angle `arcsin(b/D)` and is deflected by
+    `turning(b) - pi`, so it arrives at `arcsin(b/D) - (turning(b) - pi)`; negative
+    means it crossed the axis. This rises monotonically in `b` - the deflection
+    falls faster than the screen angle grows - which is why the number of images of
+    a sky direction is a floor rather than a fit.
+
+    Measured from the camera at `D`, so the screen-angle term is not zero; dropping
+    it is worth `b/D`, about `0.0175 rad` at the edge of a `b = 14` screen.
+    """
+    from . import certify
+
+    b = np.asarray(b, dtype=np.float64)
+    return np.arcsin(np.clip(b / D, -1.0, 1.0)) - (certify.turning(b, m) - np.pi)
+
+
+def sheet_index(b, m: float = 1.0):
+    """Which image of the sky the ray at `b` belongs to. 0 is the primary.
+
+    This is `count_images(b) - 1`, so it is an integer from one quadrature, with no
+    fold search and no ray differential: it stays exact where the differential
+    saturates (see `lab/lab10_sheets.py`).
+    """
+    from . import certify
+
+    b = np.asarray(b, dtype=np.float64)
+    return (np.floor(certify.turning(b, m) / np.pi) - 1).astype(int)
+
+
+def preimages(beta, b_hi=14.0, D=800.0, m: float = 1.0, b_lo=None):
+    """Every screen radius that sees the sky direction `beta` (radians from the axis).
+
+    `sky_angle(b)` is the angle a ray ends on, signed in its own half-plane, so it is
+    negative once the ray has crossed the axis. A direction `beta` off the axis is
+    reached when that angle is `+beta` (the image sits on the target's own azimuth) or
+    `-beta` (it sits on the opposite one), each modulo a full turn:
+
+        sky_angle(b) = +- beta  (mod 2 pi).
+
+    `sky_angle` rises monotonically, so every level in that set gives exactly one
+    preimage and the count is a floor of the angle swept, not a fit. It grows without
+    bound as `b_lo` approaches the critical curve - the fold accumulation.
+
+    Returns `(b, sheet, same_side)`: the screen radii in increasing order, the sheet
+    index of each (0 is the outermost, i.e. the primary image), and whether it sits
+    on the target's azimuth (`True`) or the opposite one (`False`).
+    """
+    from scipy.optimize import brentq
+
+    from . import geodesic as g
+
+    beta = abs(float(beta))
+    if b_lo is None:
+        # 1e-9 is where the certificate still places a fold to better than 1e-6 rad;
+        # closer in, the preimage is located to whatever `turning` can resolve.
+        b_lo = g.B_CRIT * (1.0 + 1e-9)
+    s_lo = float(sky_angle(b_lo, D, m))          # innermost: the most negative
+    s_hi = float(sky_angle(b_hi, D, m))          # outermost
+    found = []
+    for target, same in ((beta, True), (-beta, False)):
+        j0 = int(np.ceil((s_lo - target) / (2.0 * np.pi)))
+        j1 = int(np.floor((s_hi - target) / (2.0 * np.pi)))
+        for j in range(j0, j1 + 1):
+            level = target + 2.0 * np.pi * j
+            root = brentq(lambda x: float(sky_angle(x, D, m)) - level,
+                          b_lo, b_hi, xtol=1e-12, rtol=8.9e-16)
+            found.append((root, same))
+    found.sort()
+    b = np.array([f[0] for f in found])
+    same_side = np.array([f[1] for f in found])
+    sheet = np.arange(len(b) - 1, -1, -1)
+    return b, sheet, same_side
