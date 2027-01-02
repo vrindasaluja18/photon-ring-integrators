@@ -51,7 +51,7 @@ reproduces it. None of them is an estimate.
 
 | | result | how |
 |---|---|---|
-| **41** | rays place every fold to `1e-3`, against `4.1×10⁸` sampling the screen | [lab 04](results/lab-04-fold-index.md) — root of a monotone integral vs brute force |
+| **41** | quadratures place every count change exactly, against `4.1×10⁸` sampling the screen | [lab 04](results/lab-04-fold-index.md) — root of a monotone integral vs brute force |
 | **48 ms** | bounds the image count of a strip, against `65.6 s` tracing it | [lab 06](results/lab-06-blind-folds.md) — quadrature + root vs the fold index |
 | **0.87 %** | of the screen carries more than one image, and it is the ring | [lab 07](results/lab-07-certified-prediction.md) — multiplicity over a full frame |
 | **2 of 5** | folds are above one pixel at `2°` and 1080 px; the rest cannot be labelled | [lab 07](results/lab-07-certified-prediction.md) — the blindness inequality |
@@ -64,13 +64,23 @@ before any model exists. `docs/certificates.md` states them with no astrophysics
 
 | certificate | question | here | how |
 |---|---|---|---|
-| count | how many branches cross a pixel? | `floor(turning / π)` | integer, from monotonicity |
+| count | how many pixels see the same sky direction? | `floor(turning / π)` | integer, from monotonicity |
 | fold | where does that count change? | `turning(b) = nπ` | one bracketed root |
 | order | how fast do branches separate? | `1.000`, `\|det J\| → 0` | fitted local exponent |
 | observability | is the fold above the pixel pitch? | `2 of 5` | an inequality |
 | transport | what weight does each branch carry? | `1/\|det J\|` | ray differentials |
 
 A renderer should not be asked to learn any of these five.
+
+### Certificates as data, for any map
+
+The five questions are about a callable, not a scene, so they have a container:
+`limence.certificate` gives one row per query point - `det J`, sheet, count, margin, status -
+and an `Audit` that counts what the rows say. Two rules are enforced, not documented: a
+count that could not be computed is `-1` (never `0`), and a map that is singular over an
+interval reports *no count at all*, because a continuum of preimages is not a countable
+ambiguity. Run `PYTHONPATH=src python lab/lab11_world_models.py`; the API page is
+[`docs/certificate-api.md`](docs/certificate-api.md).
 
 ### The sheet claim, verified
 
@@ -530,7 +540,7 @@ each one removes work instead of predicting it:
 Numbers and the honest limits (including where this stops working, at Kerr) are in
 [lab 07](results/lab-07-certified-prediction.md).
 
-| to place every fold to within 1e-3 in `u` | rays |
+| to place every count change by solving `turning(b) = n pi` | one quadrature, no fold search |
 |---|---:|
 | uniform in `b` | **408 659 426** |
 | uniform in `log(b/b_c - 1)` | 13 046 |

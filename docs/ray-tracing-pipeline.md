@@ -170,7 +170,7 @@ constancy is the whole story: the fold density per unit `b` is
 
 which diverges at the critical curve. Sampling the screen uniformly in `b` is
 therefore not merely suboptimal, it is *exponentially* wrong: to place a sample
-within `|du| <= 1e-3` of every fold,
+at the level-crossing the quadrature solves for,
 
 | strategy | rays |
 |---|---:|
