@@ -1,5 +1,7 @@
 <h1 align="center">limence</h1>
 
+<p align="center"><b>A certificate layer for renderers that predict.</b></p>
+
 <p align="center">
 <b>Vrinda Saluja</b> &nbsp;·&nbsp; <a href="https://github.com/vrindasaluja18">@vrindasaluja18</a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/vrinda-saluja-rl/">LinkedIn</a> &nbsp;·&nbsp; 2026
 </p>
@@ -41,6 +43,48 @@ footprint on the sky. It starts at 1 (no lens), collapses through zero where the
 photon sphere, flips sign, and leaves magnified by four orders of magnitude. The colour change is
 the fold: the ray crossed onto the other sheet of the image.
 </sub></p>
+
+## The claim, in four numbers
+
+Every number below is measured in this repository, and each one has a command in `results/` that
+reproduces it. None of them is an estimate.
+
+| | result | how |
+|---|---|---|
+| **41** | rays place every fold to `1e-3`, against `4.1×10⁸` sampling the screen | [lab 04](results/lab-04-fold-index.md) — root of a monotone integral vs brute force |
+| **48 ms** | bounds the image count of a strip, against `65.6 s` tracing it | [lab 06](results/lab-06-blind-folds.md) — quadrature + root vs the fold index |
+| **0.87 %** | of the screen carries more than one image, and it is the ring | [lab 07](results/lab-07-certified-prediction.md) — multiplicity over a full frame |
+| **2 of 5** | folds are above one pixel at `2°` and 1080 px; the rest cannot be labelled | [lab 07](results/lab-07-certified-prediction.md) — the blindness inequality |
+
+## The five certificates
+
+These are not properties of the scene. They are properties of the map, and they are computable
+before any model exists. `docs/certificates.md` states them with no astrophysics in them;
+`src/limence/certify_map.py` implements them over plain callables.
+
+| certificate | question | here | how |
+|---|---|---|---|
+| count | how many branches cross a pixel? | `floor(turning / π)` | integer, from monotonicity |
+| fold | where does that count change? | `turning(b) = nπ` | one bracketed root |
+| order | how fast do branches separate? | `1.000`, `\|det J\| → 0` | fitted local exponent |
+| observability | is the fold above the pixel pitch? | `2 of 5` | an inequality |
+| transport | what weight does each branch carry? | `1/\|det J\|` | ray differentials |
+
+A renderer should not be asked to learn any of these five.
+
+## The labs
+
+| lab | question it settles | where |
+|---|---|---|
+| 01 | what does batching actually buy? | [lab-01-batching.md](results/lab-01-batching.md) |
+| 02 | does the C kernel agree with numpy, and what do the flags cost? | [lab-02-c-kernel.md](results/lab-02-c-kernel.md) |
+| 03 | what does the picture look like, traced in lockstep? | `lab/lab03_animate.py` |
+| 04 | the fold is a thin target — how thin, and what does finding it cost? | [lab-04-fold-index.md](results/lab-04-fold-index.md) |
+| 05 | which of Veach's thesis results does the sampler already rely on? | [lab-05-veach.md](results/lab-05-veach.md) |
+| 06 | which folds are blind, and was the search ever needed? | [lab-06-blind-folds.md](results/lab-06-blind-folds.md) |
+| 07 | the renderer predicts; what can the library certify instead? | [lab-07-certified-prediction.md](results/lab-07-certified-prediction.md) |
+| 08 | the fold as a change of variables, not a detector | [lab-08-transport.md](results/lab-08-transport.md) |
+| 09 | does any of this need a black hole? | `lab/lab09_two_instances.py` |
 
 ## One black hole, three ways of looking at it
 
@@ -412,6 +456,26 @@ Same five questions, same code, opposite singular limit. The certificate is what
 tells you which case you are in - a model cannot infer it from data, because in
 both cases the data looks like a smooth image.
 
+### What is not new, stated plainly
+
+Most of the mathematics here is old, and pretending otherwise would be the first
+sign of a bad project. The honest boundary:
+
+| claim | prior art |
+|---|---|
+| the image count is an integer that changes by one | **Maslov index**, Berry, *Catastrophe optics* (1976) |
+| subrings pile up with `e^{-π}` spacing | Johnson et al. (2020), demagnification with Lyapunov exponent `γ = π` |
+| brightness is a sum over preimages with `1/\|det J\|` | metaplectic geometrical optics |
+| folds should not be learned by a renderer | LUMENFOLD (2026) detects `det J = 0` by thresholding the Jacobian |
+| the estimator, and combining strategies by variance | **multiple importance sampling**, Veach (1997) — `results/lab-05-veach.md` records which of his results the sampler already relies on |
+
+What is ours is narrower: the fold **positions** as roots of a monotone integral
+(`41` rays instead of `4.1×10⁸`), the **two-mechanism split** (a periodic target
+opens one branch at a time, order 1; a turning point opens two at once, order 2),
+the **blindness inequality**, and the framing - certificate, then partition, then
+"do not learn it". Those four are the contribution. The rest is inheritance.
+
+
 ### The neural renderer predicts; this library certifies
 
 <p align="center">
@@ -520,6 +584,47 @@ Refused: their map (learned, discrete, no metric, no conserved quantities), the 
 their exponents (they state plainly that Oseledets' hypotheses are unverified - ours are exact via
 the geodesic deviation equation), and their results (0.995 AUROC is a claim about language models;
 importing it here would be dishonest).
+
+## The case against Limence
+
+A brand that will not name its limits is advertising. These are the strongest attacks on this
+project, written the way a hostile reviewer would write them, each with a verdict.
+
+| the attack | verdict | the answer |
+|---|---|---|
+| "It is a black hole tracer with a philosophy sticker." | **conceded** | 99 % of the code is one Schwarzschild lens; instance #2 is a sixty-line height field. Generality is a claim with one proxy behind it. |
+| "41 rays against `4.1×10⁸` is a strawman." | **conceded** | Nobody brute-forces folds by sampling every pixel. The honest baseline is the fold index: `113` rays and `65.6 s` against `0` rays and `48 ms`. That is `1 367×`, not `10⁷×`. |
+| "The mathematics is from 1976." | **conceded** | Berry, the Maslov index, Johnson et al. 2020, Veach 1997. `results/lab-05-veach.md` exists to record it. Ours is four things, listed above. |
+| "0.87 % multi-image means the framework covers 0.87 % of the picture." | **answered, in part** | On the other 99.13 % a single-valued model is provably right. But if the picture *is* the 0.87 %, knowing where it is does not help you render it — and Limence does not render it. |
+| "Sub-liminal folds: you defined the hard cases away." | **answered, in part** | The inequality is about labelability, not importance. A sub-pixel fold can still carry energy; the certificate says no sampler at that resolution can label it. Integrate across it instead. |
+| "There is no benchmark." | **open** | There is none. No dataset, no baseline model, no comparison against a neural renderer. This is the hole, and no certificate table closes it. |
+
+**What this project will not claim:** that it renders anything; that a certificate replaces
+sampling *inside* a fold; that sub-liminal folds do not matter; that generality beyond two
+instances has been demonstrated.
+
+## The ledger
+
+A page of only wins is not evidence, so the failures stay in the record.
+
+**Established, with a command each.** The image count is `floor(turning/π)`
+(`lab/lab04`); the fold is where that count changes, and finding it by root costs
+`41` rays against `4.1×10⁸` (`lab/lab04`); about `0.87 %` of the screen is
+multi-valued (`lab/lab05`); `2 of 5` folds are above one pixel at `2°` and 1080 px
+(`lab/lab06`); the certificate bounds the count in `48 ms` where tracing needs
+`65.6 s` (`lab/lab07`); a grazing height field goes through the same five
+functions with order `2.000` and `|det J| → ∞` (`lab/lab09`).
+
+**Falsified.** The week-one hypothesis was that symplectic integrators conserve
+image flux where RK4 leaks it. They do not: the Liouville volume of the `4×4`
+phase-space Jacobian is `1.000000` for both, and the rendered image is unchanged.
+What survives is narrower - conservation and geometry are different things, and
+the picture depends on the second, not the first.
+
+**Open.** See *the case against*, above: there is no benchmark. The experiment that would
+turn the framework into a result: take an occlusion-heavy dataset, compute certificates for
+the observation map, and compare a model trained on the image against one trained on
+`image × |det J|` with the count and the normalisation supplied.
 
 ## Tests
 
