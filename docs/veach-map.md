@@ -24,7 +24,7 @@ Measurements that back the new claims are in
 
 ## 1. The map
 
-`src/limence` is 2 200 lines that compute one object and its derivative. The thesis is
+`src/prt` is 2 200 lines that compute one object and its derivative. The thesis is
 430 pages about estimating integrals of exactly that kind of object. Where they
 meet:
 
@@ -59,7 +59,7 @@ renderer must therefore be explicit about which measure it is integrating over:
 solid angle at a surface, projected solid angle, area on the film, area on a
 light. Appendix 3.B.5 is the formal version of "brightness is a Jacobian".
 
-`src/limence/tangent.py` is that, in one line of prose:
+`src/prt/tangent.py` is that, in one line of prose:
 
 > Its determinant is the pixel footprint scaling: `|det J| = 1 / magnification`,
 > and a sign change is a fold crossing (a caustic).
@@ -268,7 +268,7 @@ the choice of technique is *discrete*, the balance heuristic is not merely good
 but **optimal** (Theorem 9.4, `Var[MIS] ≤ Var[F]` for any unbiased `F`). So the
 correct estimator for a lensed camera picks a sheet `n` with probability `c_n`,
 samples within that sheet, and weights by `c_n p_n/(Σ_k c_k p_k)` — and
-`limence.sheets.sheet_labels` is precisely the label that makes `n` a random variable.
+`prt.sheets.sheet_labels` is precisely the label that makes `n` a random variable.
 
 The cost of the choice is set by the same `e^{−π}`: truncating the sheet sum at
 `n_max` leaves a relative error of about `e^{−π n_max}`, so `n_max = 5` puts it

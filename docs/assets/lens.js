@@ -24,7 +24,7 @@ function thetaCrit(r0) {
 
 /* u'' = -u + 3u^2  (u = 1/r, M = 1), integrated in the orbital plane.
    Returns the total swept angle phi, or captured. */
-function tracePhi(r0, theta) {
+export function tracePhi(r0, theta, visit) {
   const u0 = 1 / r0;
   const s = sqrt(1 - 2 * u0);
   if (theta > PI - 1e-7) return { phi: 0, captured: false };
@@ -33,6 +33,7 @@ function tracePhi(r0, theta) {
   let phi = 0;
   const steps = ceil(PHI_MAX / DPHI);
   for (let i = 0; i < steps; i++) {
+    if (visit) visit(phi, 1 / u);
     const k1u = du,        k1d = -u + 3 * u * u;
     const k2u = du + 0.5 * DPHI * k1d, k2d = -(u + 0.5 * DPHI * k1u) + 3 * pow(u + 0.5 * DPHI * k1u, 2);
     const k3u = du + 0.5 * DPHI * k2d, k3d = -(u + 0.5 * DPHI * k2u) + 3 * pow(u + 0.5 * DPHI * k2u, 2);
@@ -371,152 +372,11 @@ function paintFallback(canvas) {
   ctx.putImageData(img, 0, 0);
 }
 
-/* ------------------------------------------------------------------ atlas */
-
-function paintAtlas(canvas) {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const lut = state.lut;
-  const dpr = min(window.devicePixelRatio || 1, 2);
-  const W = canvas.clientWidth, H = canvas.clientHeight;
-  canvas.width = W * dpr; canvas.height = H * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, W, H);
-
-  let bmax = -1e9, bmin = 1e9, xc = 1;
-  for (let i = 0; i < LUT_N; i++) {
-    if (lut.data[i * 4 + 3] < -0.5) continue;
-    xc = min(xc, i / (LUT_N - 1));
-    bmax = max(bmax, lut.data[i * 4]);
-    bmin = min(bmin, lut.data[i * 4]);
-  }
-  if (bmax < bmin) return;
-
-  const pad = { l: 58, r: 18, t: 22, b: 36 };
-  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
-  const yMax = (ceil(bmax / PI) + 0.32) * PI;
-  const yMin = bmin - 0.45;
-  const X = (x) => pad.l + x * iw;
-  const Y = (b) => pad.t + (1 - (b - yMin) / (yMax - yMin)) * ih;
-
-  ctx.font = '10px "IBM Plex Mono", ui-monospace, monospace';
-  ctx.textBaseline = 'middle';
-
-  /* the shadow: screen angles that fall in */
-  if (xc > 0.004) {
-    ctx.fillStyle = 'rgba(255,255,255,.022)';
-    ctx.fillRect(pad.l, pad.t, X(xc) - pad.l, ih);
-    ctx.strokeStyle = 'rgba(255,77,143,.30)';
-    ctx.setLineDash([3, 4]);
-    ctx.beginPath(); ctx.moveTo(X(xc), pad.t); ctx.lineTo(X(xc), pad.t + ih); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(255,77,143,.6)';
-    ctx.fillText('shadow', pad.l + 8, pad.t + 14);
-  }
-
-  /* sheet bands between fold crossings */
-  const marks = [];
-  let prev = null;
-  for (let i = 0; i < LUT_N; i++) {
-    if (lut.data[i * 4 + 3] < 0.5) continue;
-    const x = i / (LUT_N - 1);
-    marks.push({ x, b: lut.data[i * 4], s: floor(lut.data[i * 4 + 2] + 0.5) });
-    if (prev !== null) {
-      const w = X(x) - X(prev.x);
-      ctx.fillStyle = sheetCss(prev.s, 0.075);
-      ctx.fillRect(X(prev.x), pad.t, w, ih);
-      if (w > 58) {
-        ctx.fillStyle = sheetCss(prev.s, 0.62);
-        ctx.textAlign = 'center';
-        ctx.fillText('sheet ' + prev.s, X(prev.x) + w / 2, pad.t + ih - 14);
-        ctx.textAlign = 'left';
-      }
-    }
-    prev = { x, s: lut.data[i * 4 + 2] };
-  }
-
-  /* beta = k pi guides */
-  for (let k = -1; k <= ceil(yMax / PI); k++) {
-    const b = k * PI;
-    if (b < yMin || b > yMax) continue;
-    ctx.strokeStyle = k === 0 ? 'rgba(255,77,143,.30)' : 'rgba(124,139,156,.16)';
-    ctx.setLineDash(k === 0 ? [] : [3, 5]);
-    ctx.beginPath(); ctx.moveTo(pad.l, Y(b)); ctx.lineTo(W - pad.r, Y(b)); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = k === 0 ? 'rgba(255,77,143,.8)' : 'rgba(124,139,156,.65)';
-    ctx.fillText(k === 0 ? 'β = 0' : (k === 1 ? 'β = π' : 'β = ' + k + 'π'), 8, Y(b));
-  }
-
-  /* the curve */
-  ctx.strokeStyle = 'rgba(79,227,196,.95)';
-  ctx.lineWidth = 1.7;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  let started = false;
-  for (let i = 0; i < LUT_N; i++) {
-    if (lut.data[i * 4 + 3] < -0.5) { started = false; continue; }
-    const x = X(i / (LUT_N - 1)), y = Y(lut.data[i * 4]);
-    if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
-
-  /* fold dots sit on the curve, at the crossing itself */
-  marks.forEach((m) => {
-    ctx.fillStyle = 'rgba(255,77,143,.95)';
-    ctx.beginPath(); ctx.arc(X(m.x), Y(m.b), 3, 0, 2 * PI); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,77,143,.28)';
-    ctx.beginPath(); ctx.moveTo(X(m.x), Y(m.b)); ctx.lineTo(X(m.x), pad.t + ih); ctx.stroke();
-  });
-  marks.forEach((m, n) => {
-    if (n > 5) return;
-    ctx.fillStyle = 'rgba(255,77,143,.7)';
-    ctx.textAlign = 'center';
-    ctx.fillText('f' + (n + 1), X(m.x), pad.t + ih + 12);
-    ctx.textAlign = 'left';
-  });
-
-  /* theta ticks */
-  [0.2, 0.3, 0.5, 1.0].forEach((th) => {
-    if (W < 480 || th <= lut.tc || th > PI) return;
-    const x = X((asinh((th - lut.tc) / lut.w) - lut.a0) / (lut.a1 - lut.a0));
-    ctx.strokeStyle = 'rgba(124,139,156,.35)';
-    ctx.beginPath(); ctx.moveTo(x, pad.t + ih); ctx.lineTo(x, pad.t + ih + 4); ctx.stroke();
-    ctx.fillStyle = 'rgba(124,139,156,.6)';
-    ctx.textAlign = 'center';
-    ctx.fillText(th === 1 ? '1' : String(th), x, pad.t + ih + 24);
-    ctx.textAlign = 'left';
-  });
-  ctx.fillStyle = 'rgba(124,139,156,.5)';
-  ctx.textAlign = 'right';
-  ctx.fillText('θ, warped →', W - pad.r, pad.t + 12);
-  ctx.textAlign = 'left';
-
-  /* pointer marker, shared with the 3D view */
-  const pt = state.pointer;
-  if (pt && pt.x >= 0 && pt.x <= 1) {
-    const i = min(LUT_N - 1, max(0, round(pt.x * (LUT_N - 1))));
-    const b = lut.data[i * 4];
-    const cap = lut.data[i * 4 + 3] < -0.5;
-    ctx.strokeStyle = 'rgba(232,239,246,.3)';
-    ctx.beginPath(); ctx.moveTo(X(pt.x), pad.t); ctx.lineTo(X(pt.x), pad.t + ih); ctx.stroke();
-    ctx.fillStyle = cap ? 'rgba(255,77,143,.9)' : '#E8EFF6';
-    ctx.beginPath(); ctx.arc(X(pt.x), cap ? pad.t + ih : Y(b), 3, 0, 2 * PI); ctx.fill();
-  }
-  canvas.dataset.folds = String(lut.folds);
-}
-
-function sheetCss(s, a) {
-  const c = s < 0 ? [76, 96, 128] : s < 1 ? [79, 227, 196] : s < 2 ? [155, 140, 255]
-    : s < 3 ? [255, 77, 143] : s < 4 ? [255, 158, 92] : [235, 240, 255];
-  return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
-}
-
 /* ------------------------------------------------------------------ wiring */
 
 export function mount() {
   const canvas = document.getElementById('view');
-  const atlas = document.getElementById('atlas');
-  if (!canvas || !atlas) return;
+  if (!canvas) return;
 
   state.lut = buildLut(state.r0);
   BAND = basis().right;
@@ -531,13 +391,13 @@ export function mount() {
     state.dirty = true;
   };
   resize();
-  addEventListener('resize', () => { resize(); paintAtlas(atlas); }, { passive: true });
+  addEventListener('resize', () => { resize(); }, { passive: true });
 
   const frame = () => {
     if (state.dirty) {
       state.dirty = false;
       if (glc) render(glc, canvas); else paintFallback(canvas);
-      paintAtlas(atlas);
+
       syncReadouts();
     }
     requestAnimationFrame(frame);
@@ -566,6 +426,7 @@ export function mount() {
   canvas.addEventListener('pointerleave', () => { state.pointer = null; state.dirty = true; });
 
   canvas.addEventListener('wheel', (e) => {
+    if (!e.shiftKey) return;
     e.preventDefault();
     state.r0 = max(3.3, min(160, state.r0 * exp(e.deltaY * 0.0012)));
     state.lut = buildLut(state.r0);
@@ -601,7 +462,6 @@ export function mount() {
   function syncReadouts() {
     const lut = state.lut;
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-    set('ro-folds', String(lut.folds));
     set('ro-r0', lut.r0.toFixed(1));
     set('ro-tc', (lut.tc * 180 / PI).toFixed(2) + '°');
     const p = state.pointer;
@@ -653,7 +513,7 @@ export function mount() {
 
   const r0 = canvas.getBoundingClientRect();
   probeFrom(r0.left + r0.width * 0.62, r0.top + r0.height * 0.5);
-  paintAtlas(atlas);
+
   syncReadouts();
   window.__lens = state;
 }
@@ -692,43 +552,4 @@ export function chrome() {
     sections.forEach((s) => io.observe(s));
   }
 
-  document.querySelectorAll('.copy').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const t = document.getElementById(btn.dataset.copy);
-      if (!t) return;
-      const text = t.innerText.trim();
-      try { await navigator.clipboard.writeText(text); }
-      catch {
-        const ta = document.createElement('textarea');
-        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
-      }
-      const was = btn.textContent;
-      btn.textContent = 'copied';
-      btn.classList.add('is-done');
-      setTimeout(() => { btn.textContent = was; btn.classList.remove('is-done'); }, 1400);
-    });
-  });
-
-  const fmt = (n) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
-  const counters = [...document.querySelectorAll('[data-count]')];
-  const run = (el) => {
-    const target = Number(el.dataset.count);
-    const t0 = performance.now();
-    const dur = 900;
-    const tick = (t) => {
-      const k = Math.min(1, (t - t0) / dur);
-      el.textContent = fmt(target * (1 - pow(1 - k, 3)));
-      if (k < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  };
-  if (counters.length && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (e.isIntersecting) { run(e.target); io.unobserve(e.target); }
-      });
-    }, { threshold: 0.6 });
-    counters.forEach((c) => io.observe(c));
-  } else counters.forEach(run);
 }

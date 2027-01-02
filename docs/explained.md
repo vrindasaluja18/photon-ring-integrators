@@ -47,7 +47,7 @@ Three numbers fall out of this equation, and they are the whole story:
 sphere once, twice, three times before escaping. That is why the shadow has a
 bright thin ring around it: those looping rays.
 
-*(code: `src/limence/geodesic.py`)*
+*(code: `src/prt/geodesic.py`)*
 
 ---
 
@@ -100,7 +100,7 @@ brighter, so
 ```
 
 This is not a rendering trick; it is conservation of energy written as an area
-statement. *(code: `src/limence/tangent.py`)*
+statement. *(code: `src/prt/tangent.py`)*
 
 ---
 
@@ -185,7 +185,7 @@ a function of the ray. So the chain rule needs one more term:
 Forgetting `δh` makes the derivative wrong by a factor of **2.8** near the hole
 (`det J` = -343.6 instead of -102.5). The lesson generalises: **if a force depends
 on a conserved quantity, the derivative of that quantity is part of the derivative
-of the force.** *(code: `src/limence/tangent.py`, test: `tests/test_tangent.py`)*
+of the force.** *(code: `src/prt/tangent.py`, test: `tests/test_tangent.py`)*
 
 ---
 
@@ -205,7 +205,7 @@ re-orthonormalise every step with a **QR decomposition** `A = QR`, accumulate
 ```
 
 which is another way to get the magnification, this time stable over thousands of
-steps. *(code: `src/limence/tangent.py::lyapunov_qr`)*
+steps. *(code: `src/prt/tangent.py::lyapunov_qr`)*
 
 ---
 
@@ -226,7 +226,7 @@ You cannot test injectivity by looking at one point - it is a statement about
 **Measured** (table 6): with no lens, collisions start exactly when one texel
 becomes bigger than one pixel - that is the ruler. With the black hole, the lens
 stays resolved *past* that point: it spreads the image rather than crushing it.
-*(code: `src/limence/injectivity.py`)*
+*(code: `src/prt/injectivity.py`)*
 
 ---
 
@@ -256,7 +256,7 @@ tetrahedron with vertices `a, b, c, d` and volume `V`:
 
 Sum over all tetrahedra and you have exact answers, not estimates. We check them
 against shapes whose answers are known: a cube must give `m a²/6`, a `1×2×3` box
-must give `(2.5, 5, 6.5)`. *(code: `src/limence/shape.py`, `tests/test_shape.py`)*
+must give `(2.5, 5, 6.5)`. *(code: `src/prt/shape.py`, `tests/test_shape.py`)*
 
 ---
 
