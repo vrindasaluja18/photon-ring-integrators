@@ -1,5 +1,7 @@
 <h1 align="center">limence</h1>
 
+<p align="center"><b>A certificate layer for renderers that predict.</b></p>
+
 <p align="center">
 <b>Vrinda Saluja</b> &nbsp;·&nbsp; <a href="https://github.com/vrindasaluja18">@vrindasaluja18</a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/vrinda-saluja-rl/">LinkedIn</a> &nbsp;·&nbsp; 2026
 </p>
@@ -583,6 +585,24 @@ their exponents (they state plainly that Oseledets' hypotheses are unverified - 
 the geodesic deviation equation), and their results (0.995 AUROC is a claim about language models;
 importing it here would be dishonest).
 
+## The case against Limence
+
+A brand that will not name its limits is advertising. These are the strongest attacks on this
+project, written the way a hostile reviewer would write them, each with a verdict.
+
+| the attack | verdict | the answer |
+|---|---|---|
+| "It is a black hole tracer with a philosophy sticker." | **conceded** | 99 % of the code is one Schwarzschild lens; instance #2 is a sixty-line height field. Generality is a claim with one proxy behind it. |
+| "41 rays against `4.1×10⁸` is a strawman." | **conceded** | Nobody brute-forces folds by sampling every pixel. The honest baseline is the fold index: `113` rays and `65.6 s` against `0` rays and `48 ms`. That is `1 367×`, not `10⁷×`. |
+| "The mathematics is from 1976." | **conceded** | Berry, the Maslov index, Johnson et al. 2020, Veach 1997. `results/lab-05-veach.md` exists to record it. Ours is four things, listed above. |
+| "0.87 % multi-image means the framework covers 0.87 % of the picture." | **answered, in part** | On the other 99.13 % a single-valued model is provably right. But if the picture *is* the 0.87 %, knowing where it is does not help you render it — and Limence does not render it. |
+| "Sub-liminal folds: you defined the hard cases away." | **answered, in part** | The inequality is about labelability, not importance. A sub-pixel fold can still carry energy; the certificate says no sampler at that resolution can label it. Integrate across it instead. |
+| "There is no benchmark." | **open** | There is none. No dataset, no baseline model, no comparison against a neural renderer. This is the hole, and no certificate table closes it. |
+
+**What this project will not claim:** that it renders anything; that a certificate replaces
+sampling *inside* a fold; that sub-liminal folds do not matter; that generality beyond two
+instances has been demonstrated.
+
 ## The ledger
 
 A page of only wins is not evidence, so the failures stay in the record.
@@ -601,10 +621,9 @@ phase-space Jacobian is `1.000000` for both, and the rendered image is unchanged
 What survives is narrower - conservation and geometry are different things, and
 the picture depends on the second, not the first.
 
-**Open.** No world-model benchmark has been run. Instance #2 is a proxy for
-layered depth, not a dataset. The experiment that would turn the framework into a
-result: take an occlusion-heavy dataset, compute certificates for the observation
-map, and compare a model trained on the image against one trained on
+**Open.** See *the case against*, above: there is no benchmark. The experiment that would
+turn the framework into a result: take an occlusion-heavy dataset, compute certificates for
+the observation map, and compare a model trained on the image against one trained on
 `image × |det J|` with the count and the normalisation supplied.
 
 ## Tests

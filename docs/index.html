@@ -27,6 +27,7 @@
       <a href="#flight">Physics</a>
       <a href="#instrument">Simulator</a>
       <a href="#beyond">Beyond</a>
+      <a href="#limits">Limits</a>
       <a href="#python">Python</a>
     </nav>
     <a class="gh" href="https://github.com/vrindasaluja18/limence">GitHub <span aria-hidden="true">↗</span></a>
@@ -38,6 +39,7 @@
 
 <section class="opening wrap" id="objects">
     <h1>Limence</h1>
+    <p class="tagline">A certificate layer for renderers that predict.</p>
     <p class="summary">Named for the Latin <i>limen</i>, a threshold. Limence computes, rather than learns, the thresholds of a lensed image: how many images a pixel has, where they merge, how brightness diverges there, and which of them a camera can resolve at all. Folds below the pixel pitch are sub-liminal &mdash; real, unobservable, and therefore not a training target.</p>
 
     <div class="figures" aria-label="Four measured results">
@@ -46,6 +48,7 @@
       <div class="fig"><b>0.87&nbsp;%</b><span>of the screen carries more than one image &mdash; and it is the ring</span></div>
       <div class="fig"><b>2&nbsp;of&nbsp;5</b><span>folds are above one pixel at 2&deg; and 1080 px; the rest are sub-liminal</span></div>
     </div>
+    <div class="release"><code>pip install "limence[scipy] @ git+https://github.com/vrindasaluja18/limence"</code><span>v0.3.0</span><span>MIT</span><span>106 tests</span><span>Python 3.10+</span></div>
     <div class="actions"><a href="#tile">What the map decides ↓</a><a href="#python">Use in Python</a></div>
     <figure class="overview">
       <canvas id="paths" width="2000" height="720" aria-label="Light paths around a nonrotating black hole"></canvas>
@@ -284,20 +287,79 @@
   </section>
 
   <section class="wrap explain" id="limits">
-    <p class="signal">04 &nbsp; / &nbsp; The ledger</p>
-    <h2>What did <em>not</em> work.</h2>
-    <p class="lede">The week-one hypothesis was that symplectic integrators conserve image flux where RK4 leaks
-      it. Every metric says no: the Liouville volume of the 4&times;4 phase-space Jacobian is <code>1.000000</code>
-      for both, and the rendered image is unchanged. The hypothesis is recorded here rather than quietly
-      dropped, because a page with only wins is not evidence.</p>
-    <p>What survives is narrower: conservation and geometry are different things, and an image depends on the
-      second. Energy is conserved to roundoff by Verlet and Yoshida and to <code>1.1e-3</code> by RK4 at
-      <code>b = 5.3</code>, and it buys nothing measurable for the picture.</p>
-    <p class="quiet-p"><b>Not claimed.</b> No world-model benchmark has been run. Instance #2 is a proxy for
-      layered depth, not a dataset. The next experiment is the one that would turn the framework into a result:
-      take an occlusion-heavy dataset, compute certificates for the observation map, and compare a model trained
-      on the image against one trained on <code>image &times; |det J|</code> with the count and normalisation
-      supplied.</p>
+    <p class="signal">04 &nbsp; / &nbsp; The case against</p>
+    <h2>Everything wrong with this, <em>said properly.</em></h2>
+    <p class="lede">A brand that will not name its limits is advertising. These are the strongest attacks on
+      Limence, written the way a hostile reviewer would write them, each with a verdict. Three are conceded
+      outright, two are answered only in part, and one has no answer at all.</p>
+
+    <div class="lens">
+
+      <article class="lens__item lens__item--conceded">
+        <p class="lens__tag">Conceded</p>
+        <h3>&ldquo;It is a black hole tracer with a philosophy sticker.&rdquo;</h3>
+        <p>Ninety-nine percent of the code is one Schwarzschild lens, and instance&nbsp;#2 &mdash; the evidence for
+          generality &mdash; is a sixty-line height field with a six-fold profile chosen to look like depth.
+          Generality here is a claim with one proxy behind it. It is not evidence, and the site does not get to
+          call it one.</p>
+      </article>
+
+      <article class="lens__item lens__item--conceded">
+        <p class="lens__tag">Conceded</p>
+        <h3>&ldquo;41 rays against 4.1&times;10<sup>8</sup> is a strawman.&rdquo;</h3>
+        <p>Correct. Nobody brute-forces folds by sampling every pixel, so the honest baseline is the fold index:
+          <b>113 rays and 65.6&nbsp;s</b>, against <b>no rays and 48&nbsp;ms</b> for the closed form
+          (<code>results/lab-06-blind-folds.md</code>). That is 1&thinsp;367&times;, not 10<sup>7</sup>&times;.
+          The large number is real, but it is not the comparison that decides anything.</p>
+      </article>
+
+      <article class="lens__item lens__item--answered">
+        <p class="lens__tag">Answered</p>
+        <h3>&ldquo;0.87&nbsp;% of pixels are multi-image, so the framework covers 0.87&nbsp;% of the picture.&rdquo;</h3>
+        <p>That is the claim rather than the objection: on the other 99.13&nbsp;% a single-valued model is
+          provably right, and the certificate is what lets you stop paying attention there. But the counter-attack
+          survives the answer: if the picture <i>is</i> the 0.87&nbsp;%, then knowing where it is does not help you
+          render it &mdash; and Limence does not render it.</p>
+      </article>
+
+      <article class="lens__item lens__item--answered">
+        <p class="lens__tag">Answered</p>
+        <h3>&ldquo;Sub-liminal folds: you defined the hard cases away.&rdquo;</h3>
+        <p>The inequality is about <i>labelability</i>, not importance. A fold below the pixel pitch can still carry
+          energy into the integral, and the certificate never says otherwise &mdash; it says no sampler at that
+          resolution can produce a label for it. If you need the energy, integrate across the fold; do not learn it.</p>
+      </article>
+
+      <article class="lens__item lens__item--conceded">
+        <p class="lens__tag">Conceded</p>
+        <h3>&ldquo;The mathematics is from 1976.&rdquo;</h3>
+        <p>Berry&rsquo;s catastrophe optics, the Maslov index, Johnson et al. (2020) for the <code>e<sup>&minus;&pi;</sup></code>
+          spacing, Veach (1997) for the estimator itself. <code>results/lab-05-veach.md</code> exists to record
+          exactly this. What is ours is four things &mdash; fold positions as roots of a monotone integral, the
+          two-mechanism split, the blindness inequality, and the framing &mdash; and nothing more.</p>
+      </article>
+
+      <article class="lens__item lens__item--open">
+        <p class="lens__tag">Open</p>
+        <h3>&ldquo;There is no benchmark.&rdquo;</h3>
+        <p>There is none. No dataset, no baseline model, no world model, no comparison against a neural renderer.
+          Instance&nbsp;#2 is a proxy for layered depth and is labelled as one. This is the hole in the product,
+          and no amount of certificate tables closes it.</p>
+      </article>
+
+    </div>
+
+    <h3 class="lens__end">What this page will not claim</h3>
+    <ul class="lens__list">
+      <li>that Limence renders anything &mdash; it computes what a renderer must not learn;</li>
+      <li>that a certificate replaces sampling <i>inside</i> a fold, where the integrand is singular;</li>
+      <li>that sub-liminal folds do not matter, only that they cannot be labelled at that resolution;</li>
+      <li>that generality beyond two instances has been demonstrated.</li>
+    </ul>
+
+    <p class="quiet-p">One experiment also failed and stays on the record: the week-one hypothesis that symplectic
+      integrators conserve image flux where RK4 leaks it. They do not &mdash; the Liouville volume of the
+      4&times;4 phase-space Jacobian is <code>1.000000</code> for both, and the rendered image is unchanged.</p>
   </section>
 
 <section id="labs" class="wrap workshop">
