@@ -1,4 +1,4 @@
-import { tracePhi } from './lens.js?v=orbit2';
+import { tracePhi } from './lens.js?v=voyage';
 
 const $ = selector => document.querySelector(selector);
 const hero = $('.opening');
@@ -9,7 +9,7 @@ const clamp = x => Math.max(0, Math.min(1,x));
 
 // Thin disk in projection. The upper arc is an artistic approximation
 // of the lensed far side. Inner filaments orbit faster than outer ones.
-const stream = Array.from({length: 2300}, () => {
+const stream = Array.from({length: 850}, () => {
   const radius = 1.24 + Math.random() ** 2 * 2.25;
   return {radius, phase: Math.random()*tau, speed: 1.6/radius**1.5,
     width: Math.random()**3*2+.25, length: .018+Math.random()*.21};
@@ -37,10 +37,13 @@ function disk(time) {
   }
 }
 
-const scope = $('.scope');
-const ctx = $('.scope canvas').getContext('2d');
-ctx.scale(2,2);
-const chapters = [...document.querySelectorAll('.chapters article')];
+const scopes = [...document.querySelectorAll('.scope')];
+const contexts = scopes.map(el=>{
+  const c=el.querySelector('canvas').getContext('2d');
+  c.scale(2,2);
+  return c;
+});
+let ctx;
 const captions = ['Schwarzschild ray paths  /  camera at 12 M','Local footprint  /  schematic','Lab 04  /  sign changes in log distance','Lab 07  /  D = 800 M   ·   1080 px'];
 const rays = [2,3.4,4.3,4.9,5.15,5.19,5.197,5.21,5.27,5.4,5.7,6.2,7,8,9,10,11].map(b=>{
   const path = [];
@@ -152,36 +155,34 @@ function certificate(p) {
   });
   label('RING SPACING EXAGGERATED',109,474);
 }
-let last=-1, elapsed=0, previous, dirty=true;
+scopes.forEach((scope,i)=>scope.querySelector('figcaption').textContent=captions[i]);
+let elapsed=0, previous=0, dirty=true, frame=0;
 field.addEventListener('input', detector);
-function render(now) {
-  const paused=hero.classList.contains('paused');
-  if(!paused && previous) elapsed+=Math.min(now-previous,80);
-  previous=now;
-  if(hero.getBoundingClientRect().bottom>0 && (!paused || dirty)) disk(elapsed/1000);
-  const box=scope.getBoundingClientRect();
-  if(box.bottom>0 && box.top<innerHeight && dirty){
-    const anchor=innerWidth<=780 ? box.bottom+90 : innerHeight*.55;
-    let index=0;
-    chapters.forEach((el,i)=>{if(el.getBoundingClientRect().top<=anchor)index=i});
-    const rect=chapters[index].getBoundingClientRect();
-    const p=paused || index===3 ? 1 : clamp(.12+(anchor-rect.top)/rect.height*1.55);
-    if(index!==last) $('.scope figcaption').textContent=captions[index];
-    last=index;
-    ctx.clearRect(0,0,600,500);
-    [trace,fold,sampling,certificate][index](p);
-  }
-  dirty=false;
-}
-let frame=0;
-function tick(now) {
+function tick(now){
   frame=0;
-  if(dirty || now-(previous||0)>33) render(now);
-  if(!hero.classList.contains('paused') && hero.getBoundingClientRect().bottom>0) wake(false);
+  const paused=hero.classList.contains('paused');
+  const animate=!paused && hero.getBoundingClientRect().top>-innerHeight*.8;
+  if(animate && now-previous>=40){
+    elapsed+=Math.min(now-previous,70);
+    previous=now;
+    disk(elapsed/1000);
+  }
+  if(dirty){
+    scopes.forEach((scope,i)=>{
+      const rect=scope.getBoundingClientRect();
+      if(rect.bottom<0 || rect.top>innerHeight)return;
+      const p=paused || i>=2 ? 1 : clamp((innerHeight-rect.top)/(rect.height*.85+innerHeight*.32));
+      ctx=contexts[i];
+      ctx.clearRect(0,0,600,500);
+      [trace,fold,sampling,certificate][i](p);
+    });
+    dirty=false;
+  }
+  if(animate && !frame)frame=requestAnimationFrame(tick);
 }
-function wake(change=true) {
-  if(change) dirty=true;
-  if(!frame) frame=requestAnimationFrame(tick);
+function wake(){
+  dirty=true;
+  if(!frame)frame=requestAnimationFrame(tick);
 }
 for(const event of ['scroll','resize','pageshow']) addEventListener(event,wake,{passive:true});
 field.addEventListener('input',wake);

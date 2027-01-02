@@ -1,4 +1,4 @@
-import {tracePhi} from './lens.js?v=orbit2';
+import {tracePhi} from './lens.js?v=voyage';
 
 const el = id => document.getElementById(id);
 const camera = el('camera'), sky = el('sky');
@@ -50,7 +50,7 @@ function project(x,y) {
   const scale=-Math.sin(beta)/r;
   const lon=Math.atan2(dx*scale,Math.cos(beta));
   const lat=Math.asin(Math.max(-1,Math.min(1,-dy*scale)));
-  return {theta,beta,lon,lat,u:clamp(W*(.5+lon/(2*pi)),W),v:clamp(H*(.5-lat/pi),H)};
+  return {theta:Math.atan(Math.max(horizon+.001,k/10)/focal),beta,lon,lat,u:clamp(W*(.5+lon/(2*pi)),W),v:clamp(H*(.5-lat/pi),H)};
 }
 const lens=camera.getContext('2d');
 const image=lens.createImageData(W,H);
@@ -122,10 +122,9 @@ camera.onkeydown=e=>{
   const move={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(move) {e.preventDefault();stop();pick(x+move[0],y+move[1]);}
 };
-new IntersectionObserver(([entry],observer)=>{
-  if(!entry.isIntersecting)return;
-  buildImage(); select(0); observer.disconnect();
-},{rootMargin:'950px'}).observe(camera);
+// Prepare the projected image before the first scroll rather than during the flight.
+buildImage();
+select(1);
 
 // Count actual RK4 iterations, then compare two ideal lockstep schedules.
 const steps=[5.197,9,4,7,5.22,8,3,10,5.26,6,4.8,11].map(b=>{
@@ -171,3 +170,10 @@ el('grouped').onclick=()=>run(true);
 new IntersectionObserver(([entry],observer)=>{
   if(entry.isIntersecting){run(false);observer.disconnect();}
 }).observe(el('batch'));
+
+// Use the exact same near-rim sample for the approach and atlas crosshairs.
+export const arrival=project(W/2+horizon+1,H/2);
+export const backdrop=document.createElement('canvas');
+backdrop.width=W;
+backdrop.height=H;
+backdrop.getContext('2d').putImageData(texture,0,0);

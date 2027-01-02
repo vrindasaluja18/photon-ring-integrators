@@ -7,7 +7,7 @@
 <meta name="description" content="A Schwarzschild lens rendered live in the browser, with its Jacobian: folds where det J changes sign, sheets where the map repeats. A ray tracer that reports its own blind spots.">
 <meta name="theme-color" content="#10100F">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2310100F'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='none' stroke='%23FFB769' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23FFB769'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=orbit2">
+<link rel="stylesheet" href="style.css?v=voyage">
 </head>
 <body>
 
@@ -21,8 +21,8 @@
       Photon Ring
     </a>
     <nav class="nav" aria-label="Sections">
-      <a href="#flight">Physics</a>
       <a href="#map">Sky atlas</a>
+      <a href="#flight">Physics</a>
       <a href="#instrument">Simulator</a>
       <a href="#labs">Rendering lab</a>
     </nav>
@@ -35,41 +35,65 @@
 
 
   <section id="objects" class="opening">
+    <div class="scene">
     <div class="cosmos" aria-hidden="true">
       <canvas id="plasma" width="1400" height="800"></canvas>
-      <svg viewBox="-500 -500 1000 1000" fill="none">
-        <g stroke="#ffdbba" opacity=".36">
-          <circle r="385" stroke-dasharray="2 10" stroke-width="4"/>
-          <circle r="406"/>
-          <path d="M-425 0h38M387 0h38M0 -425v38M0 387v38"/>
-        </g>
-        <g class="orbit"><circle r="6" cx="406" fill="#ffac74"/><circle r="4" cx="-406" fill="white"/></g>
-        <g class="orbit inner"><circle r="309" stroke="#ffd2bc" stroke-dasharray="180 1762" /><circle r="5" cx="309" fill="white"/></g>
-      </svg>
     </div>
+    <canvas id="trajectory" aria-hidden="true"></canvas>
     <div class="wrap intro">
-      <p class="signal">Schwarzschild optics &nbsp; / &nbsp; M = 1</p>
-      <h1>Photon Ring<br><span>Integrators</span></h1>
-      <p class="summary">A ray tracer that follows light and its neighbors. Explore how one star becomes many images, and which rings a camera can resolve.</p>
-      <div class="actions"><a href="#instrument">Launch simulator <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3L15 15M4 15H15V4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a><a href="#flight">Follow a ray ↓</a></div>
+      <p class="signal">Gravitational lensing</p>
+      <h1>Photon Ring<br>Integrators</h1>
+      <p class="summary">Follow a single ray around a black hole. See how gravity turns one sky into many images.</p>
+      <div class="actions"><a href="#map">Explore sky atlas</a><a href="#instrument">Open simulator ↗</a></div>
     </div>
-    <div class="strip wrap"><span>Fig. 01 &nbsp; / &nbsp; Black hole illustration</span><button id="motion">Ⅱ &nbsp; Pause motion</button></div>
+    <div class="wrap narration">
+      <p class="signal">Tracing backwards</p>
+      <h2>Along the ring</h2>
+      <p>Just outside the shadow, this ray circles the hole once before escaping. Follow the gold point back to its source.</p>
+    </div>
+    <div class="strip wrap"><span>↓ &nbsp; Scroll to follow the ray</span><button id="motion">Pause motion</button></div>
+    </div>
+    <div class="distance" aria-hidden="true"></div>
+  <section class="atlas-room" id="map">
+    <div class="wrap">
+      <p class="signal">Camera distance &nbsp; / &nbsp; 30 M</p>
+      <div class="spread">
+        <h2>Sky atlas</h2>
+        <p>The two markers show the same ray. Drag across the camera image and watch its source move across the sky. Near the rim, a tiny shift crosses whole constellations.</p>
+      </div>
+      <div class="maps">
+        <figure>
+          <figcaption>Camera image <span id="direction"></span></figcaption>
+          <canvas id="camera" width="864" height="540" tabindex="0" aria-label="Lensed camera. Choose a ray with the arrow keys or pointer."></canvas>
+        </figure>
+        <figure>
+          <figcaption>Source sky <span id="location"></span></figcaption>
+          <canvas id="sky" width="864" height="540" aria-label="Longitude and latitude on the simulated sky"></canvas>
+        </figure>
+      </div>
+      <div class="experiments">
+        <div id="presets"><button>Outer sky</button><button>Near the rim</button><button>Shadow</button><button>Scan the rim</button></div>
+        <p id="origin" aria-live="polite"></p>
+      </div>
+      <p class="legend">Simulated star field · Longitude / latitude · Grid lines are 30° apart. Both views use the same stars. The camera view bends the grid using Schwarzschild ray paths.</p>
+    </div>
   </section>
-
+  </section>
   <section id="flight" class="wrap flight" aria-label="From a ray to a certificate">
-    <figure class="scope">
-      <canvas width="1200" height="1000" aria-label="Ray paths, a folding grid, fold sampling, and detector resolution"></canvas>
-      <figcaption></figcaption>
-    </figure>
     <div class="chapters">
       <article>
+        <figure class="scope"><canvas width="1200" height="1000" aria-label="A bundle of rays passing a black hole"></canvas><figcaption></figcaption></figure>
+        <div class="lesson">
         <small>01 / Tracing light</small>
-        <h2>Start at <em>the eye.</em></h2>
-        <p>Pick a pixel and follow its light backwards. The gold paths reach the sky. The pink ones end at the horizon. Between them, a tiny change in aim can send a ray around the hole for another half turn.</p>
-        <p>Labs 01–03 time bundles of these rays. A batch that advances in lockstep has to wait for its last orbiting ray, even when every other path has finished.</p>
+        <h2>What if you move one pixel?</h2>
+        <p>Trace a fan of rays from the same camera. The gold paths reach the sky. The pink ones end at the horizon. Between them, a tiny change in aim can send a ray around the hole for another half turn.</p>
+        <p>The closer a path comes to the critical orbit, the longer it can linger. That one slow ray can hold up an entire group.</p>
         <a href="#labs">Try grouping rays ↓</a>
+        </div>
       </article>
       <article>
+        <figure class="scope"><canvas width="1200" height="1000" aria-label="A grid flipping orientation at a fold"></canvas><figcaption></figcaption></figure>
+        <div class="lesson">
         <small>02 / The fold</small>
         <h2>Watch a pixel turn <em>inside out.</em></h2>
         <p>Give the pixel a tiny square of neighbors. The Jacobian <code>J</code> tracks how that square changes on the sky. Its signed area scale, <code>det J</code>, falls to zero as one direction collapses. Across the fold, the corners come back in reverse order.</p>
@@ -77,8 +101,11 @@
         <p>Use the sign to spot where a texture will flip. For a reliable ring position, repeat the trace with half the step size. Lab 05 shows how a coarse step can shift the apparent ring.</p>
         <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-05-veach.md">See the step-size experiment ↗</a>
         <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-08-transport.md">Explore density in Lab 08 ↗</a>
+        </div>
       </article>
       <article>
+        <figure class="scope"><canvas width="1200" height="1000" aria-label="Finding folds with 64 samples"></canvas><figcaption></figcaption></figure>
+        <div class="lesson">
         <small>03 / Lab 04</small>
         <h2>Spend your rays where the sky <em>folds.</em></h2>
         <p>Suppose you have 64 rays to find the thin rings in a render. Spread them evenly across the screen and most land far from the shadow.</p>
@@ -87,8 +114,11 @@
         <input type="range" id="spacing" min="0" max="100" value="0">
         <output id="found"></output>
         <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-04-fold-index.md">Explore fold sampling ↗</a>
+        </div>
       </article>
       <article id="certificate">
+        <figure class="scope"><canvas width="1200" height="1000" aria-label="Resolvable ring orders"></canvas><figcaption></figcaption></figure>
+        <div class="lesson">
         <small>04 / Labs 06–07</small>
         <h2>Which rings can your camera <em>see?</em></h2>
         <p>For a nonrotating black hole, the total turning angle determines the image count. Its crossings at multiples of π locate the folds. The library can bound the count across a tile and tell a renderer where it needs multiple images.</p>
@@ -98,31 +128,8 @@
         <input id="field" type="range" min="0.1" max="2" value="2" step="0.01">
         <p id="verdict" aria-live="polite"></p>
         <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-07-certified-prediction.md">Read the certificate experiment ↗</a>
+        </div>
       </article>
-    </div>
-  </section>
-  <section class="atlas-room" id="map">
-    <div class="wrap">
-      <p class="signal">Sky atlas &nbsp; / &nbsp; Camera at 30 M</p>
-      <div class="spread">
-        <h2>Where did that light <em>come from?</em></h2>
-        <p>Touch the camera image to trace a ray back to the source sky. Try the bright rim. A tiny move there can send the marker across a whole constellation.</p>
-      </div>
-      <div class="maps">
-        <figure>
-          <figcaption>01 &nbsp; Camera image <span id="direction"></span></figcaption>
-          <canvas id="camera" width="864" height="540" tabindex="0" aria-label="Lensed camera. Choose a ray with the arrow keys or pointer."></canvas>
-        </figure>
-        <figure>
-          <figcaption>02 &nbsp; Source sky <span id="location"></span></figcaption>
-          <canvas id="sky" width="864" height="540" aria-label="Longitude and latitude on the simulated sky"></canvas>
-        </figure>
-      </div>
-      <div class="experiments">
-        <div id="presets"><button>Outer sky</button><button>Near the rim</button><button>Shadow</button><button>Scan the rim</button></div>
-        <p id="origin" aria-live="polite"></p>
-      </div>
-      <p class="legend">Simulated star field · Longitude / latitude · Grid lines are 30° apart. Both views use the same stars. The camera view bends the grid using Schwarzschild ray paths.</p>
     </div>
   </section>
   <section class="hero" id="instrument">
@@ -220,7 +227,7 @@
   </footer>
 
 <script type="module">
-  import { mount, chrome } from './assets/lens.js?v=orbit2';
+  import { mount, chrome } from './assets/lens.js?v=voyage';
   const motion = document.querySelector('#motion');
   function setMotion(paused) {
     document.querySelector('.opening').classList.toggle('paused', paused);
@@ -228,8 +235,9 @@
   }
   setMotion(matchMedia('(prefers-reduced-motion: reduce)').matches);
   motion.onclick = () => setMotion(!motion.closest('.opening').classList.contains('paused'));
-  import './assets/flight.js?v=orbit2';
-  import './assets/atlas.js?v=orbit2';
+  import './assets/flight.js?v=voyage';
+  import './assets/atlas.js?v=voyage';
+  import './assets/voyage.js';
   chrome();
   mount();
 </script>
