@@ -253,7 +253,7 @@ def winding(ray):
     and `sheets` is the winding number: 0 for the primary image, 1 for the first
     photon ring, and so on. That integer is the label that decides whether two
     rays landing on the same sky point are *the same image* or *two images* - the
-    question :mod:`prt.injectivity` asks but cannot answer on its own.
+    question :mod:`limence.injectivity` asks but cannot answer on its own.
 
     The total turn is `pi + deflection` only while the deflection is below `pi`;
     `deflection()` is an arccos, so once a ray turns past half a circle it reports
@@ -391,7 +391,7 @@ def integrate_many(b, dt, D=800.0, lam_max=2.0e5, m=M, out=None, backend="numpy"
     """Trace a bundle of rays that all start at x = (-D, b, 0) moving in +x.
 
     `backend` selects the kernel: `"numpy"` (default, the reference) or
-    `"numba"` if it is installed. See :mod:`prt.backends`.
+    `"numba"` if it is installed. See :mod:`limence.backends`.
 
     `b` may be a scalar or an array; one RK4 trajectory is advanced per entry.
     The arithmetic is the same expression tree as :func:`integrate_rk4`, so the
@@ -411,14 +411,14 @@ def integrate_many(b, dt, D=800.0, lam_max=2.0e5, m=M, out=None, backend="numpy"
     m : float
         Mass, default 1 (units G = c = M = 1).
     out : dict, optional
-        Preallocated output (see :class:`prt._types.RayBatch`) to reuse across
+        Preallocated output (see :class:`limence._types.RayBatch`) to reuse across
         calls without allocating.
 
     Returns
     -------
     dict
         Struct-of-arrays with keys x (n,3), v (n,3), h (n,), E (n,),
-        steps (n,), lam (n,), status (n,) int8 - see `prt.STATUS_NAMES`.
+        steps (n,), lam (n,), status (n,) int8 - see `limence.STATUS_NAMES`.
     """
     if backend != "numpy":
         from .backends import get

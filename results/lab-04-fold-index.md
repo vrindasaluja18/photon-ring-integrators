@@ -28,7 +28,7 @@ python lab/lab04_fold_index.py        # ~9 min, numpy only
 
 `det J = 0` at the sky is a fold: the screen map is singular there, the
 magnification `1/|det J|` diverges, and one pixel of screen is squeezed onto a
-curve. Solving for the zeros with `prt.foldtree` (a 4096-ray scan, then bisection
+curve. Solving for the zeros with `limence.foldtree` (a 4096-ray scan, then bisection
 to `|du| < 1e-4` with 18 more rays):
 
 | fold | `u` | `b` | gap to next |
@@ -180,7 +180,7 @@ instanced across mass and must be rebuilt across camera distance.
 
 The README claimed that the photons the lens doubles up are on different sheets,
 "which is a feature". The audit never checked that, because it had no sheet label.
-With `prt.sheets` (fold count from the outside in) it can:
+With `limence.sheets` (fold count from the outside in) it can:
 
 | texel (rad) | adjacent pairs | same sheet | different sheet | far pairs | same sheet | different sheet |
 |---|---:|---:|---:|---:|---:|---:|

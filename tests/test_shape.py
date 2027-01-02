@@ -4,7 +4,7 @@ is worth making."""
 import numpy as np
 import pytest
 
-from prt import shape as sh
+from limence import shape as sh
 
 
 def test_cube_inertia_is_ma2_over_6():

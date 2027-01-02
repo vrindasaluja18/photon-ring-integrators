@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from prt import foldtree as ft
-from prt import geodesic as g
+from limence import foldtree as ft
+from limence import geodesic as g
 
 U_LO, U_HI, DT = -12.0, ft.U_HI, 0.5
 
@@ -94,7 +94,7 @@ def test_non_positive_step_is_rejected(bad):
 
 def test_batched_det_j_matches_the_scalar_path():
     """One row per ray must be the same number as one ray per call."""
-    from prt import tangent as t
+    from limence import tangent as t
 
     bs = [20.0, 6.0, 5.25]
     batch = t.ray_differential_many(bs, dt=0.5)

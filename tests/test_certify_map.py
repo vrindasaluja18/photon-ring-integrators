@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from prt import certify_map as cm
+from limence import certify_map as cm
 
 
 def test_critical_points_finds_known_turning_points():

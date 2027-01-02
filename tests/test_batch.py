@@ -13,9 +13,9 @@ import time
 import numpy as np
 import pytest
 
-import prt
-from prt import CAPTURED, ESCAPED, TRUNCATED
-from prt import geodesic as g
+import limence
+from limence import CAPTURED, ESCAPED, TRUNCATED
+from limence import geodesic as g
 
 # captured, near-critical on both sides, escaped, lambdas of the slow kind
 B_VALUES = [
@@ -65,7 +65,7 @@ def test_status_codes_follow_the_physics():
     assert out["status"][0] == CAPTURED
     assert out["status"][1] == ESCAPED
     assert out["status"].dtype == np.int8
-    assert set(prt.STATUS_NAMES) == {ESCAPED, CAPTURED, TRUNCATED}
+    assert set(limence.STATUS_NAMES) == {ESCAPED, CAPTURED, TRUNCATED}
 
 
 def test_truncation_is_reported_not_silent():
@@ -127,5 +127,5 @@ def test_batch_throughput_smoke():
 
 
 def test_package_doctest():
-    failures, _ = doctest.testmod(prt, verbose=False)
+    failures, _ = doctest.testmod(limence, verbose=False)
     assert failures == 0

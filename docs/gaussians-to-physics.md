@@ -34,7 +34,7 @@ The engine wants something else:
      -> MJCF/URDF with <inertial> + geoms + contact parameters
 ```
 
-`src/prt/shape.py` implements the last three stages exactly: `polyhedron_properties`
+`src/limence/shape.py` implements the last three stages exactly: `polyhedron_properties`
 integrates volume, centre of mass and inertia over a closed polyhedron, validated
 against the analytic cube (`m a^2 / 6`), the 1x2x3 box, and the cylinder.
 

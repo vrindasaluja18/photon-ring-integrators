@@ -3,9 +3,9 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "photon-ring"
+name = "limence"
 dynamic = ["version"]
-description = "Null geodesics, ray differentials and fold counts for general-relativistic ray tracing"
+description = "Fold thresholds for lensed images: null geodesics, ray differentials, and the certificates a renderer should not learn"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -14,6 +14,7 @@ dependencies = ["numpy>=1.24"]
 keywords = [
     "black hole", "geodesic", "ray tracing", "ray differentials",
     "gravitational lensing", "general relativity", "photon ring",
+    "caustics", "catastrophe optics", "neural rendering", "world models",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -24,6 +25,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Astronomy",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Scientific/Engineering :: Physics",
     "Typing :: Typed",
 ]
@@ -38,11 +40,11 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/vrindasaluja18/photon-ring-integrators"
-Documentation = "https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/docs/explained.md"
-Results = "https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/first-run.md"
-Lab = "https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-01-batching.md"
-Issues = "https://github.com/vrindasaluja18/photon-ring-integrators/issues"
+Homepage = "https://github.com/vrindasaluja18/limence"
+Documentation = "https://github.com/vrindasaluja18/limence/blob/main/docs/explained.md"
+Results = "https://github.com/vrindasaluja18/limence/blob/main/results/first-run.md"
+Lab = "https://github.com/vrindasaluja18/limence/blob/main/results/lab-01-batching.md"
+Issues = "https://github.com/vrindasaluja18/limence/issues"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
@@ -51,10 +53,10 @@ package-dir = { "" = "src" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-prt = ["py.typed"]
+limence = ["py.typed"]
 
 [tool.setuptools.dynamic]
-version = { attr = "prt._version.__version__" }
+version = { attr = "limence._version.__version__" }
 
 [tool.ruff]
 line-length = 100
@@ -62,5 +64,5 @@ target-version = "py310"
 
 [tool.mypy]
 python_version = "3.10"
-files = ["src/prt"]
+files = ["src/limence"]
 warn_unused_ignores = true

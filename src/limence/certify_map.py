@@ -1,4 +1,4 @@
-"""Certificates for a scalar map - the domain-independent half of `prt.certify`.
+"""Certificates for a scalar map - the domain-independent half of `limence.certify`.
 
 A predictor is a map `p: query -> answer`. Part of what it is asked to predict is
 not a property of the scene at all; it is a property of the map, and it is
@@ -11,7 +11,7 @@ computable before any model exists:
     5 transport      the Jacobian weight, per branch
 
 Nothing in this module knows about physics, cameras or black holes. It takes
-callables. `prt.certify` is instance #1 of it; `lab/lab09_two_instances.py` runs
+callables. `limence.certify` is instance #1 of it; `lab/lab09_two_instances.py` runs
 instance #2, a grazing-angle surface, through the same functions.
 
 Two mechanisms change a count, and they are not the same thing:

@@ -1,17 +1,17 @@
-"""A small versioned binary format for traced bundles: `.prtb`.
+"""A small versioned binary format for traced bundles: `.lmnb`.
 
 Why a file format at all: a trace is a data type, not a printout. Once a bundle
 can leave the process, it can be checked in, diffed by checksum, opened in a
 browser, or mmapped by a plotting script without a copy.
 
-    >>> import prt
-    >>> out = prt.integrate_many([6.0, 12.0], 0.5)          # doctest: +SKIP
-    >>> prt.io.save("bundle.prtb", **out)                    # doctest: +SKIP
-    >>> back = prt.io.load("bundle.prtb")                    # doctest: +SKIP
+    >>> import limence
+    >>> out = limence.integrate_many([6.0, 12.0], 0.5)          # doctest: +SKIP
+    >>> limence.io.save("bundle.lmnb", **out)                    # doctest: +SKIP
+    >>> back = limence.io.load("bundle.lmnb")                    # doctest: +SKIP
 
 Layout, little endian, no alignment padding beyond what is written here:
 
-    0   magic    4s      b"PRTB"
+    0   magic    4s      b"LMNB"
     4   version  u16     1
     6   flags    u16     bit0 = payload is little endian
     8   nfields  u32
@@ -38,7 +38,7 @@ import numpy as np
 
 __all__ = ["save", "load", "read_meta", "MAGIC", "VERSION"]
 
-MAGIC = b"PRTB"
+MAGIC = b"LMNB"
 VERSION = 1
 _FLAGS_LE = 1
 _ENTRY = struct.Struct("<16s4sBBII2x")      # 32 bytes
@@ -63,7 +63,7 @@ def _dtype_code(dtype: np.dtype) -> bytes:
 
 
 def save(path, **fields) -> Path:
-    """Write arrays to a `.prtb` file. All fields must share the leading dimension."""
+    """Write arrays to a `.lmnb` file. All fields must share the leading dimension."""
     path = Path(path)
     arrays = {k: np.ascontiguousarray(v) for k, v in fields.items()}
     if not arrays:
@@ -109,7 +109,7 @@ def read_meta(path) -> dict:
         head = f.read(_HEAD.size)
         magic, version, flags, nfields, nrows = _HEAD.unpack(head)
         if magic != MAGIC:
-            raise ValueError(f"{path} is not a .prtb file")
+            raise ValueError(f"{path} is not a .lmnb file")
         if version != VERSION:
             raise ValueError(f"{path}: format version {version}, this build reads {VERSION}")
         table = f.read(_ENTRY.size * nfields)
@@ -126,7 +126,7 @@ def read_meta(path) -> dict:
 
 
 def load(path, verify: bool = True) -> dict:
-    """Open a `.prtb` file and return its arrays as read-only memmap views."""
+    """Open a `.lmnb` file and return its arrays as read-only memmap views."""
     path = Path(path)
     meta = read_meta(path)
     with path.open("rb") as f:

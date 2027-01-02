@@ -3,7 +3,7 @@
 The black hole is instance #1. This lab runs instance #2 - a height field seen
 at a grazing angle, which is the structure behind layered depth, occlusion
 layers and any oblique projection - through the same functions in
-`prt.certify_map`, and prints the two side by side.
+`limence.certify_map`, and prints the two side by side.
 
 The point is not that the maths is "similar". It is that the same five
 questions have the same answers, computed the same way, and that the two
@@ -24,8 +24,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from prt import certify_map as cm
-from prt import certify as ctf
+from limence import certify_map as cm
+from limence import certify as ctf
 
 THETA = np.deg2rad(30.0)          # grazing angle, measured from the surface
 
@@ -98,7 +98,7 @@ def instance_surface(x_lo=-0.5, x_hi=12.0):
 
 def instance_black_hole():
     print("=" * 76)
-    print("instnce #1 - the black hole (prt.certify), same five questions")
+    print("instnce #1 - the black hole (limence.certify), same five questions")
     print("=" * 76)
     ns, bs = ctf.fold_lattice(n_max=4)
     print("   fold      b_k        Phi(b_k)/pi      order of Phi at b_k")

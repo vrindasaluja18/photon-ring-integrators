@@ -199,7 +199,7 @@ What the table cannot show is the thing that matters most for a lensed camera:
 technique "sky" is only a technique at all because the map is invertible on a
 sheet. Sampling the sky means choosing *which* preimage to push forward — the
 sheet index — and with it the problem becomes a discrete one, where the balance
-heuristic is not merely good but optimal (theorem 9.4). `prt.sheets` is that
+heuristic is not merely good but optimal (theorem 9.4). `limence.sheets` is that
 label. The full argument is in `docs/veach-map.md` §4.
 
 ## 5. What this lab does not prove
@@ -216,7 +216,7 @@ label. The full argument is in `docs/veach-map.md` §4.
   at the sampled point, and in the full problem the sky technique's density is a
   sum over sheets — see `docs/veach-map.md` §4.3 for why that sum is finite and
   how fast it converges.
-* **No estimator was shipped.** `src/prt` still has no renderer, and this lab
+* **No estimator was shipped.** `src/limence` still has no renderer, and this lab
   argues that in Schwarzschild it does not need one: the closed form beats any
   sampler, which is the same conclusion lab 04 reached from the other side.
 

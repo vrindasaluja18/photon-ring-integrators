@@ -4,7 +4,7 @@ A plate in three zones, each answering a different question about the same objec
 
     space   the metric, embedded: circles of circumference 2 pi r, further apart
             than they look, meeting at a throat
-    light   real null geodesics in the orbital plane, integrated by `prt.geodesic`,
+    light   real null geodesics in the orbital plane, integrated by `limence.geodesic`,
             with a photon travelling each one, coloured by the redshift at its own
             position and dimmed by g^4
     the sky what a camera at infinity sees: a shadow of angular radius b_c, the
@@ -12,7 +12,7 @@ A plate in three zones, each answering a different question about the same objec
 
 Every curve is computed, not drawn: the funnel is Flamm's paraboloid
 `z = 2 sqrt(2M (r - 2M))`, the trajectories come out of the integrator, and the
-colour is a blackbody at `g * T_emit` with `g = sqrt(1 - 2M/r)` from `prt.energy`.
+colour is a blackbody at `g * T_emit` with `g = sqrt(1 - 2M/r)` from `limence.energy`.
 
 Nothing morphs and nothing is interpolated between physics: space is still, light
 moves, and the sky is the boundary condition the light obeys.
@@ -30,8 +30,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from prt import energy as en  # noqa: E402
-from prt import geodesic as g  # noqa: E402
+from limence import energy as en  # noqa: E402
+from limence import geodesic as g  # noqa: E402
 
 OUT = ROOT / "docs" / "img"
 

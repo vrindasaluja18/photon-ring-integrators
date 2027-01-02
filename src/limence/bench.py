@@ -1,6 +1,6 @@
 """First benchmark: which integrator, measured rather than asserted.
 
-Run:  PYTHONPATH=src python -m prt.bench
+Run:  PYTHONPATH=src python -m limence.bench
 Out:  markdown on stdout (see results/first-run.md).
 """
 
@@ -127,7 +127,7 @@ def injectivity():
 
 
 def main():
-    print("# photon-ring-integrators — first run")
+    print("# limence — first run")
     print()
     print("Units G = c = M = 1: horizon r = 2, photon sphere r = 3, "
           f"b_c = 3*sqrt(3) = {g.B_CRIT:.5f}. Camera at r = 800.")

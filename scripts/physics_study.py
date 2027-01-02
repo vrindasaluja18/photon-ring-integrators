@@ -23,7 +23,7 @@ import tempfile
 import mujoco
 import numpy as np
 
-from prt import shape as sh
+from limence import shape as sh
 
 DT = 0.002
 STEPS = 2000

@@ -10,7 +10,7 @@ This note reads the four pieces of modern GPU ray tracing - the OptiX pipeline,
 RTX Mega Geometry's acceleration structures, ReSTIR's resampling, and neural
 denoising - and states, for each, what it means here, what was built, what was
 measured, and what was refused. Numbers come from `results/lab-04-fold-index.md`;
-the code is `src/prt/foldtree.py` and `src/prt/sheets.py`.
+the code is `src/limence/foldtree.py` and `src/limence/sheets.py`.
 
 ---
 
@@ -263,7 +263,7 @@ structure at another. That is a paper, not a lab.
 | the audit's collisions are cross-sheet | **0 of 59** | lab 04, table 4 |
 
 The last line is a correction to this repository's own README, and it is the reason
-`src/prt/sheets.py` exists. The README claimed that the photons the lens doubles up
+`src/limence/sheets.py` exists. The README claimed that the photons the lens doubles up
 are on different sheets, "which is a feature". The audit cannot support that claim:
 with 160 rays uniform in `b`, every collision it finds - 58 adjacent and 1 far, at a
 4e-3 texel - is on the **same** sheet. Those collisions are lost resolution, not

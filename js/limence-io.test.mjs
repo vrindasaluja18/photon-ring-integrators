@@ -1,23 +1,23 @@
 /**
  * Node check that the JS reader sees exactly what Python wrote.
  *
- *   node js/prt-io.test.mjs <bundle.prtb> <expected.json>
+ *   node js/limence-io.test.mjs <bundle.lmnb> <expected.json>
  *
  * expected.json is {"field": [values...], ...} produced by tests/test_io.py.
  * Exit code 0 means every float64 matched bit for bit.
  */
 import { readFileSync } from "node:fs";
-import { readPrtb } from "./prt-io.js";
+import { readLmnb } from "./limence-io.js";
 
-const [, , prtbPath, jsonPath] = process.argv;
-if (!prtbPath || !jsonPath) {
-  console.error("usage: node js/prt-io.test.mjs <bundle.prtb> <expected.json>");
+const [, , lmnbPath, jsonPath] = process.argv;
+if (!lmnbPath || !jsonPath) {
+  console.error("usage: node js/limence-io.test.mjs <bundle.lmnb> <expected.json>");
   process.exit(2);
 }
 
-const buffer = readFileSync(prtbPath);
+const buffer = readFileSync(lmnbPath);
 const expected = JSON.parse(readFileSync(jsonPath, "utf8"));
-const { meta, fields } = readPrtb(buffer.buffer.slice(buffer.byteOffset));
+const { meta, fields } = readLmnb(buffer.buffer.slice(buffer.byteOffset));
 
 let checked = 0;
 for (const [name, values] of Object.entries(expected)) {

@@ -3,9 +3,9 @@
 import numpy as np
 import pytest
 
-from prt import foldtree as ft
-from prt import geodesic as g
-from prt import sheets as sh
+from limence import foldtree as ft
+from limence import geodesic as g
+from limence import sheets as sh
 
 
 def test_labels_count_the_folds_outside_in():

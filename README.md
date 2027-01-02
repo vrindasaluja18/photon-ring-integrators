@@ -1,25 +1,33 @@
-<h1 align="center">photon-ring-integrators</h1>
+<h1 align="center">limence</h1>
 
 <p align="center">
 <b>Vrinda Saluja</b> &nbsp;·&nbsp; <a href="https://github.com/vrindasaluja18">@vrindasaluja18</a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/vrinda-saluja-rl/">LinkedIn</a> &nbsp;·&nbsp; 2026
 </p>
 
 <p align="center">
-<a href="#tests"><img src="https://img.shields.io/badge/tests-93%20pinned-brightgreen?style=flat-square" alt="tests"></a>
+<a href="#tests"><img src="https://img.shields.io/badge/tests-106%20pinned-brightgreen?style=flat-square" alt="tests"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="license"></a>
 <a href="#the-two-objects"><img src="https://img.shields.io/badge/integrators-4%20compared-00aaff?style=flat-square" alt="integrators"></a>
 <a href="#what-we-found"><img src="https://img.shields.io/badge/week%201%20hypothesis-falsified-orange?style=flat-square" alt="negative result"></a>
 <a href="#the-trap-that-cost-a-day"><img src="https://img.shields.io/badge/trap-linearising%20a%20conserved%20constant-ff6b35?style=flat-square" alt="trap"></a>
 <a href="https://github.com/teerthsharma/caustic"><img src="https://img.shields.io/badge/inherits%20from-teerthsharma%2Fcaustic-blueviolet?style=flat-square" alt="upstream"></a>
-<a href="https://github.com/vrindasaluja18/photon-ring-integrators/actions/workflows/ci.yml"><img src="https://github.com/vrindasaluja18/photon-ring-integrators/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
+<a href="https://github.com/vrindasaluja18/limence/actions/workflows/ci.yml"><img src="https://github.com/vrindasaluja18/limence/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
 <a href="#kernels"><img src="https://img.shields.io/badge/kernels-4%20backends%2C%20same%20fate-2c6f86?style=flat-square" alt="kernels"></a>
-<a href="https://vrindasaluja18.github.io/photon-ring-integrators/"><img src="https://img.shields.io/badge/project%20page-live-e0a44b?style=flat-square" alt="project page"></a>
+<a href="https://vrindasaluja18.github.io/limence/"><img src="https://img.shields.io/badge/project%20page-live-e0a44b?style=flat-square" alt="project page"></a>
 <a href="results/lab-02-c-kernel.md"><img src="https://img.shields.io/badge/speed-1.1k%C3%97%20vs%20a%20python%20loop-b5761f?style=flat-square" alt="speed"></a>
 </p>
 
-**A ray tracer near a black hole computes one map: screen angle to sky angle. This repository
-studies the derivative of that map instead of the map itself, because the derivative is what
-carries a pixel's footprint forward, and its sign changes are where images fold.**
+**Named for the Latin *limen* - a threshold.** A lensed image has them: the place where one image
+becomes two, the place where brightness diverges, and the place below which a fold is
+*sub-liminal* - real, unobservable, and therefore not a training target. `limence` computes those
+thresholds instead of learning them.
+
+A ray tracer near a black hole computes one map: screen angle to sky angle. This repository studies
+the derivative of that map, because the derivative carries a pixel's footprint forward and its
+sign changes are exactly where images fold.
+
+**Instance #1 is a Schwarzschild black hole. The claim is not about black holes** - see
+[the certificate framework](docs/certificates.md) and the [grazing-surface instance](lab/lab09_two_instances.py).
 
 Units `G = c = M = 1`: horizon `r = 2`, photon sphere `r = 3`, shadow edge `b_c = 3√3 = 5.19615`.
 
@@ -44,7 +52,7 @@ the fold: the ray crossed onto the other sheet of the image.
 Space is still, light moves, and the sky is what survives. <b>Left</b>: the metric, embedded -
 Flamm's paraboloid, where every circle has circumference 2&pi;r but the distance between two of them
 is longer than the flat-space difference. <b>Middle</b>: six null geodesics integrated by
-<code>prt.geodesic</code>, with a photon travelling each one, coloured by
+<code>limence.geodesic</code>, with a photon travelling each one, coloured by
 <code>g = &radic;(1 &minus; 2M/r)</code> at its own position. <b>Right</b>: those rays arriving at a
 camera at infinity - a shadow of angular radius <code>b<sub>c</sub> = 3&radic;3</code>, and the ring
 where light wound around <code>r = 3M</code> before escaping.
@@ -65,35 +73,35 @@ arrives with `g = sqrt(1 - 2M/r)` of its energy. Because `I_nu / nu^3` is invari
 
 The fourth power is the whole reason an accretion flow is bright at its inner edge and black inside
 it, and it is the difference between a picture that looks plausible and one that is wrong by an
-order of magnitude in the middle. `src/prt/energy.py` is that table; `scripts/animation_space_light.py`
+order of magnitude in the middle. `src/limence/energy.py` is that table; `scripts/animation_space_light.py`
 draws the plate from it and from the integrator, so neither can drift.
 
 ## Use it
 
 ```bash
-pip install "photon-ring[scipy] @ git+https://github.com/vrindasaluja18/photon-ring-integrators"
+pip install "limence[scipy] @ git+https://github.com/vrindasaluja18/limence"
 ```
 
-Not on PyPI yet. The distribution is `photon-ring`; the import is `prt`.
+Not on PyPI yet. The distribution is `limence`; the import is `limence`.
 
 ```python
 import numpy as np
-import prt
+import limence
 
 # one ray: the derivative of the map, and where it folds
-r = prt.ray_differential(6.0, dt=0.25)
+r = limence.ray_differential(6.0, dt=0.25)
 r["detJ"], r["folds"]            # (-105085.98512405707, 3)
 
 # a bundle: 100 000 impact parameters in one call, struct-of-arrays
 b = np.linspace(1.0, 20.0, 100_000)
-batch = prt.integrate_many(b, dt=1.0)
+batch = limence.integrate_many(b, dt=1.0)
 batch["status"]                  # int8: 0 escaped, 1 captured, 2 truncated
-                                 #       (names in prt.STATUS_NAMES)
+                                 #       (names in limence.STATUS_NAMES)
 ```
 
 Only `numpy` is required. `scipy` is needed for `integrate_reference` (DOP853), `audit`
 and `shape`; those live behind the `[scipy]` extra and are imported on first use, so
-`import prt` stays cheap.
+`import limence` stays cheap.
 
 **The scalar and batched kernels are the same kernel.** `integrate_many` evaluates the
 same expression tree as `integrate_rk4` once per row, and `tests/test_batch.py` asserts
@@ -115,13 +123,13 @@ shadow edge is the one thing this repository cannot ship.
 One call, four implementations, and a conformance test between them:
 
 ```python
-import numpy as np, prt
+import numpy as np, limence
 
 b = np.linspace(1.0, 20.0, 20_000)
-prt.integrate_many(b, dt=1.0)                      # numpy  (always available)
-prt.integrate_many(b, dt=1.0, backend="numba")     # [fast]  JIT, threads
-prt.integrate_many(b, dt=1.0, backend="c")         # [c]     gcc, -O3, no build step
-prt.io.save("sky.prtb", **prt.integrate_many(b, dt=1.0))
+limence.integrate_many(b, dt=1.0)                      # numpy  (always available)
+limence.integrate_many(b, dt=1.0, backend="numba")     # [fast]  JIT, threads
+limence.integrate_many(b, dt=1.0, backend="c")         # [c]     gcc, -O3, no build step
+limence.io.save("sky.lmnb", **limence.integrate_many(b, dt=1.0))
 ```
 
 | backend | needs | 5 000 rays | agrees with numpy |
@@ -132,7 +140,7 @@ prt.io.save("sky.prtb", **prt.integrate_many(b, dt=1.0))
 | `c` | a C compiler | 7 254 rays/s | steps and fates identical, `2.3e-11` in `x` |
 | `c` + `-ffast-math` | same | **20 197 rays/s** | `6.6e-10`, still the same step counts |
 
-The C backend compiles `lab/c/kernel.c` into `~/.cache/prt/` the first time you
+The C backend compiles `lab/c/kernel.c` into `~/.cache/limence/` the first time you
 ask for it, keyed by source hash and flags. There is no build step at install time
 and no compiled artefact in the wheel; if there is no compiler the backend is
 simply not offered.
@@ -144,15 +152,15 @@ gives.
 
 ## Files
 
-A trace is a data type, not a printout. `.prtb` is a 24-byte header, a field
+A trace is a data type, not a printout. `.lmnb` is a 24-byte header, a field
 table, aligned payload and a SHA-256 trailer; `load` returns **read-only memmap
-views**, and `js/prt-io.js` reads the same bytes into `Float64Array` views (a test
+views**, and `js/limence-io.js` reads the same bytes into `Float64Array` views (a test
 shells out to node and compares them value by value).
 
 ```python
-out = prt.integrate_many(b, dt=1.0)
-prt.io.save("sky.prtb", **out)          # 200k rays -> 15 MB
-back = prt.io.load("sky.prtb")          # 0.29 ms, zero copy, verified by default
+out = limence.integrate_many(b, dt=1.0)
+limence.io.save("sky.lmnb", **out)          # 200k rays -> 15 MB
+back = limence.io.load("sky.lmnb")          # 0.29 ms, zero copy, verified by default
 ```
 
 ## Lab
@@ -233,7 +241,7 @@ Three reasons, in increasing order of ambition.
 
 ## The two objects
 
-`src/prt/tangent.py` carries both, and they answer different questions.
+`src/limence/tangent.py` carries both, and they answer different questions.
 
 ```python
 ray_differential(b)   # the renderer's object: 2x2 map from screen angles to sky directions
@@ -312,7 +320,7 @@ Free space collides as soon as one texel exceeds one pixel - that is the calibra
 lensed camera stays resolved past it, i.e. the lens *spreads* the image.
 
 What this table cannot say is whether a collision is a *defect* or a second image, because that
-needs the sheet index. Labelling the sheets (`prt.sheets`, which counts the folds between a ray and
+needs the sheet index. Labelling the sheets (`limence.sheets`, which counts the folds between a ray and
 the outside) settles it, and it went against this README: **every collision the audit finds is on
 the same sheet** - 59 of 59 at a 4e-3 texel. So that column measures lost resolution near a fold,
 not multiplicity. The multiple images are real, but they live in the annulus above `b_c` where 160
@@ -340,13 +348,13 @@ Generated by <code>scripts/animation_fold_ring.py</code> from the library's own 
 by hand. A camera falls from <code>r<sub>0</sub> = 40</code> to <code>16</code> and climbs back out,
 so the loop closes; the shadow grows, and the pink rings are where <code>sin &beta; = 0</code>, which
 is where <code>det J</code> changes sign. The strip underneath is the same map the
-<a href="https://vrindasaluja18.github.io/photon-ring-integrators/">project page</a> draws - sky angle
+<a href="https://vrindasaluja18.github.io/limence/">project page</a> draws - sky angle
 against warped screen angle, folds marked, one fixed screen position tracked across the loop. Three of
 the four folds in the table below sit within a pixel of the shadow edge and cannot be separated at this
 resolution; the outer ring is the Einstein ring of a camera this close to the hole.
 </sub></p>
 
-`src/prt/foldtree.py` is the acceleration structure that answers it: a hierarchy over rays whose
+`src/limence/foldtree.py` is the acceleration structure that answers it: a hierarchy over rays whose
 "bounding box" is an interval enclosure of `det J`, pruned exactly the way a BVH prunes a subtree,
 with the same lifecycle - build, refit, instance. The coordinate is the whole trick. Measured on
 this screen, the folds sit at
@@ -420,7 +428,7 @@ three orders of magnitude, for no extra rays. Generated by
 <code>scripts/figure_certify.py</code>.
 </sub></p>
 
-`src/prt/certify.py` returns four things a learned field should not be asked to invent, and
+`src/limence/certify.py` returns four things a learned field should not be asked to invent, and
 each one removes work instead of predicting it:
 
 | certificate | value | what it removes |
@@ -525,7 +533,7 @@ escape on either side of the shadow, and the injectivity calibration.
 
 The kernels are pinned from the other side: **bitwise** equality for the batched numpy kernel,
 identical step counts and fates for numba and C with a stated tolerance on `x`, a checksum that
-catches one flipped bit in a `.prtb`, and a node process that proves the JS reader sees the same
+catches one flipped bit in a `.lmnb`, and a node process that proves the JS reader sees the same
 values Python wrote. CI runs the matrix on Linux, macOS and Windows for Python 3.10 and 3.13,
 a wheel-only install, the C backend against gcc, and the JS reader — `.github/workflows/ci.yml`.
 `bench.yml` runs `asv continuous` with a 25 % regression factor as a gate.
@@ -542,7 +550,7 @@ a wheel-only install, the C backend against gcc, and the JS reader — `.github/
 
 ```bash
 pip install -r requirements.txt
-PYTHONPATH=src python -m prt.bench        # the six tables
+PYTHONPATH=src python -m limence.bench        # the six tables
 python -m pytest -q                       # the physics
 PYTHONPATH=src python scripts/figures.py  # the GIFs
 PYTHONPATH=src python scripts/animations.py # the two SVGs in this README

@@ -5,7 +5,7 @@ learning*. A learned field spends parameters on the shape of its own answer. Nea
 a black hole the shape is not learnable and does not need to be: the number of
 images is an integer, the place they merge is a root of an integral, the way the
 field blows up there is a determinant, and most of the fold set is below the
-pixel pitch. `src/prt/certify.py` returns those four things, and each one deletes
+pixel pitch. `src/limence/certify.py` returns those four things, and each one deletes
 work rather than predicting it.
 
 ```bash

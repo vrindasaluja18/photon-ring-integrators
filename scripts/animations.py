@@ -20,7 +20,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from prt import foldtree as ft  # noqa: E402
+from limence import foldtree as ft  # noqa: E402
 
 OUT = ROOT / "docs" / "img"
 

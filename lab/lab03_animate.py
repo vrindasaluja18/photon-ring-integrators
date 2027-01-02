@@ -25,7 +25,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.animation import FuncAnimation, PillowWriter  # noqa: E402
 
-import prt  # noqa: E402
+import limence  # noqa: E402
 
 INK, AMBER, TEAL, GREY, RULE = "#1b1b1b", "#b5761f", "#2c6f86", "#8a8a8a", "#d8d2c6"
 DT, D, N_FRAMES = 1.0, 60.0, 64
@@ -33,7 +33,7 @@ OUT = ROOT / "docs" / "img" / "lockstep.gif"
 
 
 def acc_rows(x: np.ndarray, h: np.ndarray) -> np.ndarray:
-    """Same expression as prt.accel, one row per ray."""
+    """Same expression as limence.accel, one row per ray."""
     r = np.linalg.norm(x, axis=1)
     c = ((-3.0 * 1.0) * h) * h
     return (c[:, None] * x) / (_pow5(r))[:, None]
@@ -97,8 +97,8 @@ def main():
     b = np.concatenate([np.linspace(2.4, 5.19, 30), np.linspace(5.21, 9.0, 30)])
     hist, alive_hist = trace_history(b, DT, D, 400)
     steps = hist.shape[0] - 1
-    states = prt.integrate_many(b, DT)
-    captured = states["status"] == prt.CAPTURED
+    states = limence.integrate_many(b, DT)
+    captured = states["status"] == limence.CAPTURED
     n_alive = alive_hist.sum(axis=1)
 
     frame_idx = np.linspace(0, steps - 1, N_FRAMES).astype(int)

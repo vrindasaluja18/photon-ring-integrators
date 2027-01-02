@@ -4,7 +4,7 @@ Four claims, each settled by a measurement rather than an assertion. Everything
 here is reproducible with one command:
 
 ```bash
-pip install "photon-ring[dev,lab]"      # numpy, numba, matplotlib, pytest
+pip install "limence[dev,lab]"      # numpy, numba, matplotlib, pytest
 python lab/lab01_batching.py            # ~100 s, writes results/lab01/*.csv + figures
 ```
 

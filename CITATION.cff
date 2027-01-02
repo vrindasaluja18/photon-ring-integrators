@@ -5,17 +5,19 @@ authors:
     given-names: "Vrinda"
     alias: "vrindasaluja18"
     website: "https://github.com/vrindasaluja18"
-title: "photon-ring-integrators: ray differentials, caustic folds, and the cost of turning Gaussian scenes into physics"
-version: 0.2.0
+title: "limence: fold thresholds for lensed images - ray differentials, caustic folds, and the cost of turning Gaussian scenes into physics"
+version: 0.3.0
 date-released: 2026-12-29
-url: "https://github.com/vrindasaluja18/photon-ring-integrators"
+url: "https://github.com/vrindasaluja18/limence"
 license: MIT
-repository-code: "https://github.com/vrindasaluja18/photon-ring-integrators"
+repository-code: "https://github.com/vrindasaluja18/limence"
 keywords:
   - general relativity
   - ray tracing
   - ray differentials
   - caustics
   - symplectic integrators
+  - catastrophe optics
+  - neural rendering
   - gaussian splatting
   - physics simulation
