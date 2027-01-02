@@ -488,10 +488,10 @@ sign of a bad project. The honest boundary:
 
 | claim | prior art |
 |---|---|
-| the image count is an integer that changes by one | **Maslov index**, Berry, *Catastrophe optics* (1976) |
+| the image count is an integer that changes by one | **Maslov index**: Berry, *Waves and Thom's theorem* (1976); Berry & Upstill, *Catastrophe optics* (1980) |
 | subrings pile up with `e^{-π}` spacing | Johnson et al. (2020), demagnification with Lyapunov exponent `γ = π` |
 | brightness is a sum over preimages with `1/\|det J\|` | metaplectic geometrical optics |
-| folds should not be learned by a renderer | LUMENFOLD (2026) detects `det J = 0` by thresholding the Jacobian |
+| finding the screen points that connect to a sky direction through a caustic | **specular manifold sampling**: Jakob & Marschner (2012) solve exactly this with Newton iterations on the manifold; this repository solves it with one quadrature per branch |
 | the estimator, and combining strategies by variance | **multiple importance sampling**, Veach (1997) — `results/lab-05-veach.md` records which of his results the sampler already relies on |
 
 What is ours is narrower: the fold **positions** as roots of a monotone integral
