@@ -23,7 +23,8 @@ from __future__ import annotations
 
 import numpy as np
 
-__all__ = ["sheet_labels", "collision_split", "sky_angle", "sheet_index", "preimages"]
+__all__ = ["sheet_labels", "collision_split", "sky_angle", "sheet_index",
+           "preimages", "Table"]
 
 
 def sheet_labels(detJ, b=None):
@@ -99,10 +100,84 @@ def sheet_index(b, m: float = 1.0):
     fold search and no ray differential: it stays exact where the differential
     saturates (see `lab/lab10_sheets.py`).
     """
-    from . import certify
+    from . import certify, geodesic as g
 
     b = np.asarray(b, dtype=np.float64)
-    return (np.floor(certify.turning(b, m) / np.pi) - 1).astype(int)
+    t = np.asarray(certify.turning(b, m), dtype=float)
+    captured = ~np.isfinite(t)
+    if np.any(captured):
+        bad = np.atleast_1d(b)[captured]
+        raise ValueError(
+            f"{bad.size} of {bad.size if bad.ndim else 1} radii are inside the critical "
+            f"curve (first: b = {float(np.ravel(bad)[0]):.6f} <= b_c = {g.B_CRIT:.6f}); "
+            "a captured ray never reaches the sky, so it has no sheet index"
+        )
+    return (np.floor(t / np.pi) - 1).astype(int)
+
+
+class Table:
+    """The monotone map, tabulated once in `u = ln(b/b_c - 1)` and inverted by search.
+
+    One quadrature per query is about 2 minutes for a 1080p frame. `sky_angle` is
+    monotone and smooth in `u`, so it is tabulated on a fixed grid once and every query
+    becomes an interpolation: `n` quadratures for the whole screen instead of one per
+    pixel. The interpolation error is not assumed - `error()` measures it against the
+    quadrature at random radii, so a caller can compare it with the pixel pitch before
+    trusting the table.
+
+    The table stores `sky_angle`, not the winding angle: the screen-angle term
+    `arcsin(b/D)` is what makes the map monotone, and dropping it would cost `b/D`.
+    """
+
+    def __init__(self, b_hi: float = 60.0, n: int = 2048, D: float = 800.0,
+                 m: float = 1.0, u_lo: float = np.log(1e-9)):
+        from . import certify, geodesic as g
+
+        self._g = g
+        self.D, self.m, self.b_hi = float(D), float(m), float(b_hi)
+        u_hi = float(np.log(b_hi / g.B_CRIT - 1.0))
+        self.u = np.linspace(u_lo, u_hi, n)
+        self.b = g.B_CRIT * (1.0 + np.exp(self.u))
+        self.psi = np.asarray(sky_angle(self.b, D, m), dtype=float)
+
+    def psi_at(self, b) -> np.ndarray:
+        """Sky angle at `b`, by linear interpolation in `u`."""
+        b = np.atleast_1d(np.asarray(b, dtype=float))
+        u = np.log(np.maximum(b / self._g.B_CRIT - 1.0, 1e-300))
+        return np.interp(u, self.u, self.psi)
+
+    def inverse(self, level: float) -> np.ndarray:
+        """Every `b` in the table with `sky_angle(b) = level + 2 pi k`. Vectorised."""
+        lo, hi = float(self.psi[0]), float(self.psi[-1])
+        k0 = int(np.ceil((lo - level) / (2.0 * np.pi)))
+        k1 = int(np.floor((hi - level) / (2.0 * np.pi)))
+        if k1 < k0:
+            return np.zeros(0)
+        levels = level + 2.0 * np.pi * np.arange(k0, k1 + 1)
+        u = np.interp(levels, self.psi, self.u)            # psi is increasing in u
+        return self._g.B_CRIT * (1.0 + np.exp(u))
+
+    def error(self, n: int = 64, seed: int = 0) -> float:
+        """Largest |interpolated - quadrature| sky angle, in radians."""
+        rng = np.random.default_rng(seed)
+        b = self._g.B_CRIT * (1.0 + np.exp(rng.uniform(self.u[0], self.u[-1], n)))
+        exact = np.asarray(sky_angle(b, self.D, self.m), dtype=float)
+        return float(np.max(np.abs(self.psi_at(b) - exact)))
+
+    def preimages(self, beta: float) -> np.ndarray:
+        """Screen radii that see the sky direction `beta`, from the table.
+
+        The contract is on the angle: `sky_angle(result) = +- beta` to within `error()`.
+        Near the primary image the map is almost flat, so a small angle error is a much
+        larger error in `b`; the angle is the quantity the certificate is about.
+        """
+        beta = abs(float(beta))
+        b = np.concatenate([self.inverse(beta), self.inverse(-beta)])
+        b = b[(b >= self._g.B_CRIT) & (b <= self.b_hi)]
+        return np.sort(b)
+
+    def __len__(self) -> int:
+        return int(self.u.size)
 
 
 def preimages(beta, b_hi=14.0, D=800.0, m: float = 1.0, b_lo=None):

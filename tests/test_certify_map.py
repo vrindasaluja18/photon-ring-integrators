@@ -38,3 +38,13 @@ def test_observability_is_an_inequality():
     assert visible and margin == pytest.approx(5.0)
     visible, margin = cm.observability(0.005, 0.01)
     assert not visible and margin == pytest.approx(0.5)
+
+
+def test_a_critical_value_has_one_preimage_not_two():
+    """At a fold the two branches share a preimage, so the count is one, not two."""
+    from limence import certify_map as cm
+
+    crits = np.array([0.0])
+    assert cm.branch_count(lambda x: x * x, 0.0, crits, -1.0, 1.0) == 1
+    assert cm.branch_count(lambda x: x * x, 0.25, crits, -1.0, 1.0) == 2
+    assert cm.branch_count(np.sin, 1.0, np.array([np.pi / 2]), 0.0, np.pi) == 1

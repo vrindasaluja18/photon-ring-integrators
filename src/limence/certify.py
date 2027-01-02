@@ -115,7 +115,7 @@ def count_images(b, m: float = 1.0):
 
 
 def multi_image(b_lo, b_hi, m: float = 1.0):
-    """Sound test for a whole tile: does any point of it carry two or more images?
+    """Sound test for a whole tile: does one sky direction land on two or more of its points?
 
     `b_lo` is the side nearer the hole, where the turn is largest, so the count
     over the tile is bounded by the count at `b_lo`: one quadrature certifies the

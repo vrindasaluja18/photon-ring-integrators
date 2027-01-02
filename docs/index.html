@@ -60,7 +60,7 @@
     <p class="signal">01 &nbsp; / &nbsp; The claim</p>
     <h2>What the map decides, <em>before you render.</em></h2>
     <p class="lede">Five things about a lensed image are not properties of the scene. They are properties of the
-      map, and they are computable before any model exists: how many branches cross a pixel, where that count
+      map, and they are computable before any model exists: how many pixels see the same sky direction, where that count
       changes, how fast the branches separate there, whether they are above the pixel pitch, and what the
       Jacobian weight is. A renderer should not be asked to learn any of them.</p>
     <table class="cert">
@@ -307,7 +307,9 @@
     <p class="quiet-p"><b>What is not new.</b> The integer is the Maslov index (Berry, catastrophe optics, 1976);
       the <code>e<sup>&minus;&pi;</sup></code> spacing of the subrings is the Johnson et al. (2020) demagnification
       with Lyapunov exponent <code>&gamma; = &pi;</code>; the sum over preimages is metaplectic geometrical optics;
-      fold-aware rendering has a 2026 neighbour that detects <code>det J = 0</code> by thresholding; the estimator itself, and combining strategies by their variance, is multiple importance sampling (Veach, 1997) &mdash; see <code>results/lab-05-veach.md</code> for which of his results the sampler here already relies on. What is new
+      and finding the screen points that connect to a given sky direction through a caustic is <b>specular manifold
+      sampling</b> (Jakob &amp; Marschner, 2012), which does it by Newton iteration where this does it with one
+      quadrature per branch; the estimator itself, and combining strategies by their variance, is multiple importance sampling (Veach, 1997) &mdash; see <code>results/lab-05-veach.md</code> for which of his results the sampler here already relies on. What is new
       here is the fold <i>positions</i> as roots of a monotone integral, the two-mechanism split above, and the
       blindness inequality.</p>
   </section>
@@ -359,7 +361,7 @@
       <article class="lens__item lens__item--conceded">
         <p class="lens__tag">Conceded</p>
         <h3>&ldquo;The mathematics is from 1976.&rdquo;</h3>
-        <p>Berry&rsquo;s catastrophe optics, the Maslov index, Johnson et al. (2020) for the <code>e<sup>&minus;&pi;</sup></code>
+        <p>Berry &amp; Upstill&rsquo;s catastrophe optics, the Maslov index, Johnson et al. (2020) for the <code>e<sup>&minus;&pi;</sup></code>
           spacing, Veach (1997) for the estimator itself. <code>results/lab-05-veach.md</code> exists to record
           exactly this. What is ours is four things &mdash; fold positions as roots of a monotone integral, the
           two-mechanism split, the blindness inequality, and the framing &mdash; and nothing more.</p>

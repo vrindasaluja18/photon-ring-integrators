@@ -78,13 +78,18 @@ def branch_count(g, value: float, crits, lo: float, hi: float) -> int:
     the value lies in that piece's range. Exact, and it does not care whether the
     critical points were found by sign change or supplied in closed form.
     """
-    edges = np.concatenate(([lo], np.asarray(crits, dtype=float), [hi]))
+    crits = np.asarray(crits, dtype=float)
+    edges = np.concatenate(([lo], crits, [hi]))
     count = 0
     for a, b in zip(edges[:-1], edges[1:]):
         ga, gb = float(g(a)), float(g(b))
         if min(ga, gb) <= value <= max(ga, gb):
             count += 1
-    return count
+    # At a critical value the two adjacent pieces meet at one point, so the two
+    # branches share a preimage and the number of distinct preimages is one less.
+    tol = 1e-9 * max(1.0, abs(value))
+    merged = sum(1 for c in crits if abs(float(g(c)) - value) <= tol)
+    return count - merged
 
 
 def local_order(g, x0: float, span: float = 1e-2, n: int = 9) -> float:
