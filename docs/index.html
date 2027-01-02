@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>photon-ring integrators — every pixel is a derivative</title>
+<title>Photon Ring Integrators | Black hole ray tracing in Python</title>
 <meta name="description" content="A Schwarzschild lens rendered live in the browser, with its Jacobian: folds where det J changes sign, sheets where the map repeats. A ray tracer that reports its own blind spots.">
-<meta name="theme-color" content="#10100F">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2310100F'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='none' stroke='%23FFB769' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23FFB769'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=voyage">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23FFFFFF'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='none' stroke='%232153CE' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%232153CE'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=guide">
 </head>
 <body>
 
@@ -24,7 +24,8 @@
       <a href="#map">Sky atlas</a>
       <a href="#flight">Physics</a>
       <a href="#instrument">Simulator</a>
-      <a href="#labs">Rendering lab</a>
+      <a href="#labs">Lab</a>
+      <a href="#python">Python</a>
     </nav>
     <a class="gh" href="https://github.com/vrindasaluja18/photon-ring-integrators">GitHub <span aria-hidden="true">↗</span></a>
   </div>
@@ -34,26 +35,20 @@
 <main id="top">
 
 
-  <section id="objects" class="opening">
-    <div class="scene">
-    <div class="cosmos" aria-hidden="true">
-      <canvas id="plasma" width="1400" height="800"></canvas>
-    </div>
-    <canvas id="trajectory" aria-hidden="true"></canvas>
-    <div class="wrap intro">
-      <p class="signal">Gravitational lensing</p>
-      <h1>Photon Ring<br>Integrators</h1>
-      <p class="summary">Follow a single ray around a black hole. See how gravity turns one sky into many images.</p>
-      <div class="actions"><a href="#map">Explore sky atlas</a><a href="#instrument">Open simulator ↗</a></div>
-    </div>
-    <div class="wrap narration">
-      <p class="signal">Tracing backwards</p>
-      <h2>Along the ring</h2>
-      <p>Just outside the shadow, this ray circles the hole once before escaping. Follow the gold point back to its source.</p>
-    </div>
-    <div class="strip wrap"><span>↓ &nbsp; Scroll to follow the ray</span><button id="motion">Pause motion</button></div>
-    </div>
-    <div class="distance" aria-hidden="true"></div>
+  <section class="opening wrap" id="objects">
+    <h1>Photon Ring Integrators</h1>
+    <p class="summary">An open-source Python library for tracing light around a black hole and measuring how gravity stretches, flips and repeats an image.</p>
+    <div class="actions"><a href="#map">Try the sky atlas ↓</a><a href="#python">Use in Python</a></div>
+    <figure class="overview">
+      <canvas id="paths" width="2000" height="720" aria-label="Light paths around a nonrotating black hole"></canvas>
+      <figcaption><span><b>Blue</b> rays escape. <strong>Coral</strong> rays fall into the black hole. Dots show direction, not travel time.</span><button id="motion">Pause animation</button></figcaption>
+    </figure>
+  </section>
+  <section class="wrap purpose">
+    <h2>What we built</h2>
+    <div><p>We built a ray tracer for a nonrotating black hole. For each camera pixel, it follows a light path backwards to find which part of the sky you see. Some paths end at the horizon.</p>
+    <p>We also trace how the path changes when you move the camera aim slightly. That tells you where an image flips, where to spend extra rays in a render and which rings are too close for a camera to separate.</p></div>
+  </section>
   <section class="atlas-room" id="map">
     <div class="wrap">
       <p class="signal">Camera distance &nbsp; / &nbsp; 30 M</p>
@@ -78,7 +73,6 @@
       <p class="legend">Simulated star field · Longitude / latitude · Grid lines are 30° apart. Both views use the same stars. The camera view bends the grid using Schwarzschild ray paths.</p>
     </div>
   </section>
-  </section>
   <section id="flight" class="wrap flight" aria-label="From a ray to a certificate">
     <div class="chapters">
       <article>
@@ -86,7 +80,7 @@
         <div class="lesson">
         <small>01 / Tracing light</small>
         <h2>What if you move one pixel?</h2>
-        <p>Trace a fan of rays from the same camera. The gold paths reach the sky. The pink ones end at the horizon. Between them, a tiny change in aim can send a ray around the hole for another half turn.</p>
+        <p>Trace a fan of rays from the same camera. The blue paths reach the sky. The coral ones end at the horizon. Between them, a tiny change in aim can send a ray around the hole for another half turn.</p>
         <p>The closer a path comes to the critical orbit, the longer it can linger. That one slow ray can hold up an entire group.</p>
         <a href="#labs">Try grouping rays ↓</a>
         </div>
@@ -109,7 +103,7 @@
         <small>03 / Lab 04</small>
         <h2>Spend your rays where the sky <em>folds.</em></h2>
         <p>Suppose you have 64 rays to find the thin rings in a render. Spread them evenly across the screen and most land far from the shadow.</p>
-        <p>Move the slider to pack more rays near the rim. The pink marks show three folds from Lab 04. Each gold band marks a sign change. A wide band can hide several folds, so narrow it before placing your next ray.</p>
+        <p>Move the slider to pack more rays near the rim. The coral marks show three folds from Lab 04. Each blue band marks a sign change. A wide band can hide several folds, so narrow it before placing your next ray.</p>
         <label for="spacing">Even spacing <span>Log spacing</span></label>
         <input type="range" id="spacing" min="0" max="100" value="0">
         <output id="found"></output>
@@ -207,6 +201,18 @@
     </div>
   </section>
 
+  <section id="python" class="wrap python">
+    <h2>Trace a ray in Python</h2>
+    <p>Install the library from GitHub in a terminal with Git and Python available. The package is named <code>photon-ring</code> and you import it as <code>prt</code>.</p>
+    <pre><code>python -m pip install "photon-ring @ git+https://github.com/vrindasaluja18/photon-ring-integrators"</code></pre>
+    <p>Run this example in Python. The first argument sets the impact parameter, which controls how closely the ray passes the black hole. Try changing it from 6 to 8.</p>
+    <pre><code>import prt
+
+ray = prt.ray_differential(6.0, dt=0.25)
+print(ray["folds"], ray["detJ"])</code></pre>
+    <p>At 6, the ray crosses <b>three folds</b>. The final signed area scale, <code>detJ</code>, is about −105,086. Its negative sign tells you the orientation has flipped. This example uses the library’s default camera, separate from the atlas above.</p>
+    <a href="https://github.com/vrindasaluja18/photon-ring-integrators#use-it">See how to trace a batch of rays ↗</a>
+  </section>
 </main>
   <footer class="foot">
     <div class="wrap foot__in">
@@ -227,17 +233,16 @@
   </footer>
 
 <script type="module">
-  import { mount, chrome } from './assets/lens.js?v=voyage';
+  import { mount, chrome } from './assets/lens.js?v=guide';
   const motion = document.querySelector('#motion');
   function setMotion(paused) {
     document.querySelector('.opening').classList.toggle('paused', paused);
-    motion.textContent = paused ? 'Play motion' : 'Pause motion';
+    motion.textContent = paused ? 'Play animation' : 'Pause animation';
   }
   setMotion(matchMedia('(prefers-reduced-motion: reduce)').matches);
   motion.onclick = () => setMotion(!motion.closest('.opening').classList.contains('paused'));
-  import './assets/flight.js?v=voyage';
-  import './assets/atlas.js?v=voyage';
-  import './assets/voyage.js';
+  import './assets/flight.js?v=guide';
+  import './assets/atlas.js?v=guide';
   chrome();
   mount();
 </script>

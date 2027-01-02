@@ -1,4 +1,4 @@
-import {tracePhi} from './lens.js?v=voyage';
+import {tracePhi} from './lens.js?v=guide';
 
 const el = id => document.getElementById(id);
 const camera = el('camera'), sky = el('sky');
@@ -153,12 +153,12 @@ function run(grouped) {
       const end=Math.max(...rows.slice(group*4,group*4+4));
       const y=25+i*22+group*18;
       const scale=345/Math.max(...steps);
-      batch.fillStyle='#ece1cf';
+      batch.fillStyle='#202e44';
       if(i%4===0)batch.fillText('0'+(group+1),12,y+6);
       batch.fillText(n,437,y+6);
-      batch.fillStyle='#816e54';
+      batch.fillStyle='#9aaac0';
       for(let j=0;j<end*scale;j+=6)batch.fillRect(60+j,y,3,2);
-      batch.fillStyle=n===end?'#ffb765':'#b1c9bc';
+      batch.fillStyle=n===end?'#224fbe':'#6a93f1';
       batch.fillRect(60,y-3,Math.min(n,p*Math.max(...steps))*scale,8);
     });
     if(p<1)animation=requestAnimationFrame(draw);
@@ -170,10 +170,3 @@ el('grouped').onclick=()=>run(true);
 new IntersectionObserver(([entry],observer)=>{
   if(entry.isIntersecting){run(false);observer.disconnect();}
 }).observe(el('batch'));
-
-// Use the exact same near-rim sample for the approach and atlas crosshairs.
-export const arrival=project(W/2+horizon+1,H/2);
-export const backdrop=document.createElement('canvas');
-backdrop.width=W;
-backdrop.height=H;
-backdrop.getContext('2d').putImageData(texture,0,0);

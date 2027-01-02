@@ -1,41 +1,63 @@
-import { tracePhi } from './lens.js?v=voyage';
+import { tracePhi } from './lens.js?v=guide';
 
 const $ = selector => document.querySelector(selector);
 const hero = $('.opening');
-const gas = $('#plasma').getContext('2d');
 const tau = Math.PI * 2;
-const blue = '#ffc074', pink = '#ff8dc7', white = '#fff4db';
+const blue = '#2456d5', pink = '#ce4837', white = '#142441';
 const clamp = x => Math.max(0, Math.min(1,x));
 
-// Thin disk in projection. The upper arc is an artistic approximation
-// of the lensed far side. Inner filaments orbit faster than outer ones.
-const stream = Array.from({length: 850}, () => {
-  const radius = 1.24 + Math.random() ** 2 * 2.25;
-  return {radius, phase: Math.random()*tau, speed: 1.6/radius**1.5,
-    width: Math.random()**3*2+.25, length: .018+Math.random()*.21};
-});
-gas.translate(700,400);
-gas.rotate(-.245);
-gas.globalCompositeOperation = 'lighter';
-function disk(time) {
-  gas.clearRect(-850,-650,1700,1300);
-  for (const f of stream) {
-    const r = f.radius;
-    const a = f.phase + time*f.speed;
-    gas.beginPath();
-    for (let i=0; i<=5; i++) {
-      const p = a - i*f.length/5;
-      const x = r*Math.cos(p);
-      const y = Math.sin(p) * (Math.sin(p)>0 ? r*.16 : 1+(r-1.24)*.38);
-      if (Math.hypot(x,y)<.99 && y<0) gas.moveTo(x*170,y*170);
-      else gas.lineTo(x*170,y*170);
-    }
-    gas.lineWidth = f.width;
-    gas.globalAlpha = (.34+.21*Math.cos(a)) * clamp((3.45-r)/2) / r;
-    gas.strokeStyle = f.width>1 ? '#ffa977' : '#ffebcb';
-    gas.stroke();
+// Sample both sides of a fan of rays at r=24 M, using the same
+// Schwarzschild equation as the interactive camera.
+const view=$('#paths');
+const ink=view.getContext('2d');
+ink.scale(2,2);
+const trajectories=[];
+for(let j=-28;j<=28;j++){
+  if(!j) continue;
+  const path=[];
+  const b=Math.abs(j)*.45;
+  const result=tracePhi(24,Math.asin(b*Math.sqrt(1-2/24)/24),(phi,r)=>{
+    if(r<=30)path.push([500-19*r*Math.cos(phi),180+Math.sign(j)*19*r*Math.sin(phi)]);
+  });
+  // Interpolate in screen distance for smooth motion even on sparse paths.
+  let length=0;
+  const distances=path.map(([x,y],i)=>{
+    if(i)length+=Math.hypot(x-path[i-1][0],y-path[i-1][1]);
+    return length;
+  });
+  trajectories.push({path,distances,length,color:result.captured?pink:blue});
+}
+function drawPaths(){
+  for(const {path,color} of trajectories){
+    ink.beginPath();
+    for(const [x,y] of path) ink.lineTo(x,y);
+    ink.lineWidth=1.2;
+    ink.strokeStyle=color+'80';
+    ink.stroke();
+  }
+  ink.beginPath();
+  ink.fillStyle='#101d34';
+  ink.arc(500,180,38,0,tau);
+  ink.fill();
+}
+drawPaths();
+const still=view.cloneNode();
+still.getContext('2d').drawImage(view,0,0);
+function overview(time){
+  ink.clearRect(0,0,1000,360);
+  ink.drawImage(still,0,0,1000,360);
+  for(const {path,distances,length,color} of trajectories){
+    const d=length*((time/6+.33)%1);
+    const i=Math.max(1,distances.findIndex(v=>v>=d));
+    const fraction=(d-distances[i-1])/(distances[i]-distances[i-1]);
+    const point=path[i-1].map((v,k)=>v+(path[i][k]-v)*fraction);
+    ink.beginPath();
+    ink.fillStyle=color;
+    ink.arc(...point,2.7,0,tau);
+    ink.fill();
   }
 }
+overview(0);
 
 const scopes = [...document.querySelectorAll('.scope')];
 const contexts = scopes.map(el=>{
@@ -72,8 +94,8 @@ function label(text,x,y,color=white,size=16) {
 }
 function trace(p) {
   for(let r=220;r>=40;r-=20) {
-    dot(300,250,r,'#ffaa641a');
-    dot(300,250,r-1,'#181714');
+    dot(300,250,r,'#dce5f7');
+    dot(300,250,r-1,'#f6f8fc');
   }
   dot(300,250,40,'#01010a');
   for(const {path,color} of rays) {
@@ -116,7 +138,7 @@ function sampling(){
     const t=i/63;
     const u=(1-mix)*Math.log((1-t)*Math.exp(-12)+t*Math.exp(1.047))+mix*(-12+t*13.047);
     if(roots.filter(r=>r>previous && r<=u).length%2){
-      ctx.fillStyle='#ffba6050';
+      ctx.fillStyle='#4772ef35';
       ctx.fillRect(X(previous),167,X(u)-X(previous),165);
       count++;
     }
@@ -145,7 +167,7 @@ function detector() {
 detector();
 function certificate(p) {
   b.forEach((v,i)=>{
-    const color=seen[i]?blue:'#918777';
+    const color=seen[i]?blue:'#65738b';
     ctx.beginPath();
     ctx.arc(227,246,181-i*28,-Math.PI/2,tau*clamp(p*2-i*.18)-Math.PI/2);
     ctx.strokeStyle=color;
@@ -162,10 +184,10 @@ function tick(now){
   frame=0;
   const paused=hero.classList.contains('paused');
   const animate=!paused && hero.getBoundingClientRect().top>-innerHeight*.8;
-  if(animate && now-previous>=40){
+  if(animate && now-previous>=16){
     elapsed+=Math.min(now-previous,70);
     previous=now;
-    disk(elapsed/1000);
+    overview(elapsed/1000);
   }
   if(dirty){
     scopes.forEach((scope,i)=>{
