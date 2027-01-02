@@ -379,6 +379,31 @@ fold set tells you where a structure is unnecessary, not how to traverse it - th
 BVH to beat here, because a BVH accelerates intersection with geometry and this metric has
 no geometry, only an ODE per ray.
 
+### This is not a black hole project
+
+The black hole is **instance #1** of a domain-independent claim: *a predictor
+should only be asked for what the map does not already decide.* The map decides
+five things - how many branches pass through a query, where that count changes,
+how fast branches separate there, whether they are above the sampling scale, and
+what the Jacobian weight is - and all five are computable before training.
+
+[`docs/certificates.md`](docs/certificates.md) states the framework with no
+astrophysics in it, and [`lab/lab09_two_instances.py`](lab/lab09_two_instances.py)
+runs a second instance - a height field at a grazing angle, the structure behind
+layered depth and any oblique projection - through the same functions:
+
+| | instance #1 (black hole) | instance #2 (grazing surface) |
+|---|---|---|
+| count | `floor(turning/pi)` | branches of `s(x)` |
+| where it changes | `turning = n pi` (periodic) | `s'(x) = 0` (turning point) |
+| order, measured | 1.000 | 2.000 |
+| singular limit | `|det J| -> 0` | `|det J| -> inf` |
+| multi-branch share | 0.87 % | 2.95 % |
+
+Same five questions, same code, opposite singular limit. The certificate is what
+tells you which case you are in - a model cannot infer it from data, because in
+both cases the data looks like a smooth image.
+
 ### The neural renderer predicts; this library certifies
 
 <p align="center">
