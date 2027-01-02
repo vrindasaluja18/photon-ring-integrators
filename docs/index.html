@@ -72,6 +72,32 @@
       <tr><td>observability</td><td><code>2 of 5</code> folds above one pixel</td><td>an inequality</td></tr>
       <tr><td>transport</td><td><code>1/|det J|</code> per branch</td><td>ray differentials</td></tr>
     </table>
+    <div class="figures">
+      <div class="fig">
+        <p class="fig__k">The sheet claim, verified</p>
+        <p class="fig__v">7</p>
+        <p class="fig__n">screen radii that see one source 0.005&nbsp;rad off-axis, one per sheet &mdash;
+          the screen-to-sky map is many-to-one, measured, not assumed</p>
+      </div>
+      <div class="fig">
+        <p class="fig__k">multiplicity as the edge comes in</p>
+        <p class="fig__v">1&thinsp;&rarr;&thinsp;9</p>
+        <p class="fig__n">images as <code>b_lo</code> goes from <code>b_c(1+1e-2)</code> to
+          <code>b_c(1+1e-12)</code>; the swept angle gains exactly <code>ln&thinsp;10</code> rad per decade</p>
+      </div>
+      <div class="fig">
+        <p class="fig__k">two routes to the sheet index</p>
+        <p class="fig__v">1999 / 2000</p>
+        <p class="fig__n">radii where the winding index and the <code>det J</code> sign flips agree;
+          beyond sheet 3 the differential saturates and only the quadrature still counts</p>
+      </div>
+    </div>
+    <p class="quiet-p">The preimages are a list, not a probability:
+      <code>sheets.preimages(0.005)</code> returns the seven screen radii, their sheets, and
+      whether each sits on the source's own azimuth or the opposite one. Lab 10 found two
+      defects doing this &mdash; a quadrature that returned <code>1e137</code>&nbsp;rad at
+      <code>b_c(1+5e-8)</code>, since fixed, and a ray differential that stops resolving folds
+      past sheet&nbsp;3, which is why the sheet index comes from the quadrature instead.</p>
     <p>Suppose you are rendering a strip of pixels near the ring. Can the same number of image layers hold
       across the strip? Choose one and see what the library knows before it traces anything.</p>
     <p>Suppose you’re rendering a small strip of pixels near the ring. Can you use the same number of image layers across the whole strip? Choose a strip below to see what the library can tell you before you render it.</p>

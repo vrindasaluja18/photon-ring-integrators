@@ -53,7 +53,10 @@ def turning(b, m: float = 1.0):
     line grazes the origin through `pi`, so a ray that has arrived has always
     turned at least `pi`; each extra half-orbit adds another `pi`.
     """
+    import warnings
+
     from scipy.integrate import quad
+    from scipy.integrate import IntegrationWarning
     from scipy.optimize import brentq
 
     b = np.atleast_1d(np.asarray(b, dtype=np.float64))
@@ -63,18 +66,36 @@ def turning(b, m: float = 1.0):
         if bb <= BC:
             out.flat[i] = np.inf          # captured: it never leaves
             continue
-        um = brentq(lambda u: 1.0 / bb**2 - u * u + 2.0 * u**3, 0.0, 1.0 / 3.0,
-                    xtol=1e-15)
+        # Work in the offset from the photon sphere, u = 1/3 - delta.  The cubic
+        # 1/b^2 - u^2 + 2u^3 has a double root at u = 1/3 when b = b_c, so its
+        # real root loses every digit that matters as b -> b_c; the offset does
+        # not.  Solving in delta keeps the integral good to b_c(1 + 1e-12), where
+        # solving in u returns garbage (1e137 rad at b_c(1 + 5e-8)).
+        # (b^2 - 27) / (27 b^2) rather than 1/27 - 1/b^2: the two terms cancel
+        # catastrophically as b -> b_c and the difference is what carries the answer.
+        A = (bb * bb - 27.0) / (27.0 * bb * bb)       # > 0 for bb > b_c
+        if A <= 0.0:
+            out.flat[i] = np.inf                      # at the critical curve
+            continue
+        dmax = brentq(lambda d: d * d - 2.0 * d ** 3 - A, 0.0, 1.0 / 3.0,
+                      xtol=1e-18, rtol=8.9e-16)
+        um = 1.0 / 3.0 - dmax
 
-        def integrand(th, bb=bb, um=um):
-            # u = um sin(th) turns the endpoint square root into cos(th)/sqrt(.)
-            # and the integrand vanishes at the perihelion instead of diverging
-            u = um * np.sin(th)
-            q = max(1.0 / bb**2 - u * u + 2.0 * u**3, 1e-300)
-            return um * np.cos(th) / np.sqrt(q)
+        def integrand(th, um=um, dmax=dmax, A=A):
+            # u = um sin(th) removes the root at the perihelion; carrying delta
+            # rather than u keeps the cancellation out of the integrand.
+            delta = dmax + um * (1.0 - np.sin(th))
+            q = delta * delta - 2.0 * delta ** 3 - A
+            return um * np.cos(th) / np.sqrt(max(q, 1e-300))
 
-        val, _ = quad(integrand, 0.0, np.pi / 2.0, limit=200,
-                      epsabs=1e-13, epsrel=1e-13)
+        # The integrand is finite at the perihelion but has a |x| kink there, so
+        # quad reports slow convergence while still returning the right value.
+        # Checked against the ln 10 per decade law of the divergence, and against
+        # the traced path, out to b_c(1 + 1e-12): the kink costs nothing.
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", IntegrationWarning)
+            val, _ = quad(integrand, 0.0, np.pi / 2.0, limit=400,
+                          epsabs=1e-14, epsrel=1e-14)
         out.flat[i] = 2.0 * val
     return out if out.size > 1 else float(out[0])
 

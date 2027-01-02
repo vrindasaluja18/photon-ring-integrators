@@ -72,6 +72,31 @@ before any model exists. `docs/certificates.md` states them with no astrophysics
 
 A renderer should not be asked to learn any of these five.
 
+### The sheet claim, verified
+
+The screen is not one image of the sky. A source `0.005 rad` off the optical axis is seen at
+**7 distinct screen radii** inside a `b <= 60` screen — one per sheet — with the azimuth
+alternating between the source's own side and the opposite one. The count grows without
+bound as the screen edge approaches the critical curve: `1 -> 3 -> 5 -> 7 -> 9` as `b_lo`
+goes from `b_c(1+1e-2)` to `b_c(1+1e-12)`, because the swept angle gains exactly
+`ln 10` rad per decade. Measured in [`lab/lab10_sheets.py`](lab/lab10_sheets.py), written up
+in [`results/lab-10-sheets.md`](results/lab-10-sheets.md).
+
+```python
+from limence import sheets
+
+sheets.sky_angle(6.0)                      # where the ray at b = 6 lands, radians from the axis
+sheets.sheet_index(6.0)                    # 0 - the primary image
+b, sheet, same_side = sheets.preimages(0.005)
+# 7 screen radii, sheets 6..0, azimuth alternating own / opposite
+```
+
+The lab also found two defects, which is the point of running it: `certify.turning` returned
+`1e137 rad` at `b_c(1+5e-8)` (the cubic has a double root there; fixed by solving in the
+offset from the photon sphere, now good to `b_c(1+1e-12)`), and the ray differential saturates
+at `det J ~ -5.3e9`, so its labels reach sheet 3 where the winding reaches sheet 6. Use
+`sheet_index` for depth; use `sheet_labels` only where `det J` is resolvable.
+
 ## The labs
 
 | lab | question it settles | where |

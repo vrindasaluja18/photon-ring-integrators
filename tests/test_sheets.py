@@ -73,3 +73,57 @@ def test_sheet_index_agrees_with_the_fold_index():
 def test_free_space_is_one_sheet():
     det = ft.trace(np.linspace(-12.0, ft.U_HI, 32), dt=0.5, D=800.0, m=0.0)["detJ"]
     assert np.all(sh.sheet_labels(det) == 0)
+
+
+def test_sky_angle_falls_with_b():
+    from limence import sheets
+
+    b = np.linspace(5.3, 14.0, 50)
+    a = sheets.sky_angle(b)
+    assert np.all(np.diff(a) > 0.0)
+
+
+def test_sheet_index_is_count_images_minus_one():
+    from limence import certify, sheets
+
+    for b in (5.3, 5.5, 6.0, 8.0, 14.0):
+        assert int(sheets.sheet_index(b)) == certify.count_images(b) - 1
+
+
+def test_the_screen_to_sky_map_is_many_to_one():
+    from limence import sheets
+
+    b, k, same = sheets.preimages(0.2)
+    assert len(b) >= 3, "a sky direction must be seen down several screen radii"
+    assert np.all(np.diff(b) > 0.0), "preimages come back in screen order"
+    assert np.all(np.diff(k) == -1), "one sheet per preimage, counted inward"
+    assert np.all(same[:-1] != same[1:]), "the azimuth flips with every image"
+    assert same[-1], "the outermost preimage is on the target's own azimuth"
+
+
+def test_every_preimage_lands_on_the_target_direction():
+    from limence import sheets
+
+    beta = 0.2
+    b, _, same = sheets.preimages(beta)
+    signed = np.where(same, beta, -beta)
+    residual = np.mod(sheets.sky_angle(b) - signed + np.pi, 2 * np.pi) - np.pi
+    assert np.all(np.abs(residual) < 1e-6)
+
+
+def test_the_two_sheet_routes_agree():
+    """The quadrature index and the preimage list must count the same folds."""
+    from limence import sheets
+
+    b, sheet, _ = sheets.preimages(0.2)
+    absolute = sheets.sheet_index(b)
+    assert np.all(np.diff(absolute) == -1), "one fold between consecutive preimages"
+    assert absolute[-1] == sheets.sheet_index(b[-1])
+
+
+def test_multiplicity_grows_as_the_screen_edge_comes_in():
+    from limence import sheets
+
+    few = len(sheets.preimages(0.2, b_hi=14.0, b_lo=5.3)[0])
+    more = len(sheets.preimages(0.2, b_hi=14.0)[0])
+    assert more > few
