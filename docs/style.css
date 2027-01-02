@@ -789,3 +789,49 @@ h2 {
  .strip {margin-top:16px}
  html {scroll-padding-top:105px}
 }
+
+/* Observatory */
+:root {
+  --void:#060919; --panel:#0d1329; --panel-2:#111932; --line:#202c49;
+  --line-2:#354463; --body:#bbc7de; --ion:#95dcff; --fold:#ff8dc7;
+}
+body {background:radial-gradient(ellipse at 85% 65%,#211849,transparent 54%),linear-gradient(130deg,#060919,#091530);background-attachment:fixed}
+.bar {background:#060919de}
+.opening {background:var(--void)}
+.cosmos {filter:hue-rotate(205deg) saturate(1.32);mix-blend-mode:screen}
+#plasma {position:absolute;inset:0;width:100%;mix-blend-mode:screen}
+.cosmos svg {position:relative}
+.intro {background:linear-gradient(90deg,var(--void) 5%,#060919ef 27%,transparent 60%)}
+.opening h1 span {background:linear-gradient(110deg,#93e7ff,#baa2ff);background-clip:text;color:transparent;padding-right:.09em}
+.actions a:first-child:hover {background:#dcf3ff}
+.flight {display:grid;grid-template-columns:55% 40%;gap:5%;align-items:start}
+.scope {position:sticky;top:calc(50svh - min(20vw,32svh) + 20px);text-align:center}
+.scope canvas {width:100%;max-height:62svh;object-fit:contain;background:radial-gradient(ellipse,#23366888,transparent 70%)}
+.scope figcaption,.chapters small,.chapters label,#verdict {font:500 13px/1.5 var(--mono);color:var(--ion);letter-spacing:.045em}
+.chapters article {min-height:94svh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:20px;padding:12vh 0}
+.chapters small {text-transform:uppercase}
+.chapters h2 {font:500 clamp(36px,4.2vw,64px)/1.04 var(--display);letter-spacing:-.045em;color:white}
+.chapters a {color:var(--ion);text-underline-offset:6px}
+.chapters label {display:flex;justify-content:space-between;width:100%}
+#field {width:100%;accent-color:var(--ion);cursor:pointer}
+#view {touch-action:pan-y}
+@supports (animation-timeline:view()) {
+ @media(prefers-reduced-motion:no-preference){
+  .hero__head,.sect__head,.atlas,.wrong,.shot,.cols,.costs,.pipe {
+    animation:develop linear both;animation-timeline:view();animation-range:entry 0% entry 65%;
+  }
+  @keyframes develop {from{opacity:.2;transform:translateY(32px)}to{opacity:1;transform:none}}
+ }
+}
+@media(max-width:780px){
+ .intro {background:linear-gradient(transparent 42vw,var(--void) 74vw)}
+ .flight {display:block}
+ .scope {top:88px;background:#090e22;z-index:2;padding-bottom:8px;margin-inline:calc(-1 * var(--gut))}
+ .scope canvas {height:32svh}
+ .scope figcaption {font-size:10px}
+ .chapters article {min-height:78svh;padding:8vh 0;gap:14px;scroll-margin-top:36svh}
+}
+@media(max-height:520px){
+ .scope {top:92px}
+ .scope canvas {max-height:26svh}
+}

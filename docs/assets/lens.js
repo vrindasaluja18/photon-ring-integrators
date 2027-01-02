@@ -24,7 +24,7 @@ function thetaCrit(r0) {
 
 /* u'' = -u + 3u^2  (u = 1/r, M = 1), integrated in the orbital plane.
    Returns the total swept angle phi, or captured. */
-function tracePhi(r0, theta) {
+export function tracePhi(r0, theta, visit) {
   const u0 = 1 / r0;
   const s = sqrt(1 - 2 * u0);
   if (theta > PI - 1e-7) return { phi: 0, captured: false };
@@ -33,6 +33,7 @@ function tracePhi(r0, theta) {
   let phi = 0;
   const steps = ceil(PHI_MAX / DPHI);
   for (let i = 0; i < steps; i++) {
+    if (visit) visit(phi, 1 / u);
     const k1u = du,        k1d = -u + 3 * u * u;
     const k2u = du + 0.5 * DPHI * k1d, k2d = -(u + 0.5 * DPHI * k1u) + 3 * pow(u + 0.5 * DPHI * k1u, 2);
     const k3u = du + 0.5 * DPHI * k2d, k3d = -(u + 0.5 * DPHI * k2u) + 3 * pow(u + 0.5 * DPHI * k2u, 2);
@@ -566,6 +567,7 @@ export function mount() {
   canvas.addEventListener('pointerleave', () => { state.pointer = null; state.dirty = true; });
 
   canvas.addEventListener('wheel', (e) => {
+    if (!e.shiftKey) return;
     e.preventDefault();
     state.r0 = max(3.3, min(160, state.r0 * exp(e.deltaY * 0.0012)));
     state.lut = buildLut(state.r0);

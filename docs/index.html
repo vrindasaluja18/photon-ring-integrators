@@ -6,11 +6,11 @@
 <title>photon-ring integrators — every pixel is a derivative</title>
 <meta name="description" content="A Schwarzschild lens rendered live in the browser, with its Jacobian: folds where det J changes sign, sheets where the map repeats. A ray tracer that reports its own blind spots.">
 <meta name="theme-color" content="#05070B">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305070B'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='none' stroke='%23FF985D' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23FF985D'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305070B'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='none' stroke='%2399DAFF' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%2399DAFF'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=flight">
 </head>
 <body>
 
@@ -24,11 +24,11 @@
       Photon Ring
     </a>
     <nav class="nav" aria-label="Sections">
+      <a href="#flight">Ray flight</a>
+      <a href="#certificate">Certificate</a>
       <a href="#instrument">Simulator</a>
-      <a href="#map">Light paths</a>
-      <a href="#sensor">Sensor model</a>
-      <a href="#beyond">Beyond</a>
-      <a href="#numbers">Results</a>
+      <a href="#numbers">Audit</a>
+      <a href="#kernels">Labs</a>
     </nav>
     <a class="gh" href="https://github.com/vrindasaluja18/photon-ring-integrators">GitHub <span aria-hidden="true">↗</span></a>
   </div>
@@ -40,6 +40,7 @@
 
   <section id="objects" class="opening">
     <div class="cosmos" aria-hidden="true">
+      <canvas id="plasma" width="1400" height="800"></canvas>
       <svg viewBox="-500 -500 1000 1000" fill="none">
         <g stroke="#ffdbba" opacity=".36">
           <circle r="385" stroke-dasharray="2 10" stroke-width="4"/>
@@ -51,14 +52,54 @@
       </svg>
     </div>
     <div class="wrap intro">
-      <p class="signal">Gravitational optics &nbsp; / &nbsp; Lab 01</p>
+      <p class="signal">Schwarzschild optics &nbsp; / &nbsp; M = 1</p>
       <h1>Photon Ring<br><span>Integrators</span></h1>
       <p class="summary">Trace light around a black hole. See how gravity bends a single sky into multiple images, then measure where those images fold.</p>
-      <div class="actions"><a href="#instrument">Launch simulator <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3L15 15M4 15H15V4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a><a href="#map">How it works ↓</a></div>
+      <div class="actions"><a href="#instrument">Launch simulator <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3L15 15M4 15H15V4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a><a href="#flight">Follow a ray ↓</a></div>
     </div>
     <div class="strip wrap"><span>Fig. 01 &nbsp; / &nbsp; Black hole illustration</span><button id="motion">Ⅱ &nbsp; Pause motion</button></div>
   </section>
 
+  <section id="flight" class="wrap flight" aria-label="From a ray to a certificate">
+    <figure class="scope">
+      <canvas width="1200" height="1000" aria-label="Ray paths, a folding grid, convergence measurements, and detector resolution"></canvas>
+      <figcaption></figcaption>
+    </figure>
+    <div class="chapters">
+      <article>
+        <small>01 / Tracing light</small>
+        <h2>Start at the eye.</h2>
+        <p>Pick a pixel and follow its light backwards. The blue paths reach the sky. The pink ones end at the horizon. Between them, a tiny change in aim can send a ray around the hole for another half turn.</p>
+        <p>Labs 01–03 time bundles of these rays. A batch that advances in lockstep has to wait for its last orbiting ray, even when every other path has finished.</p>
+        <a href="#kernels">Compare the four kernels ↓</a>
+      </article>
+      <article>
+        <small>02 / The fold</small>
+        <h2>Watch a pixel turn inside out.</h2>
+        <p>Give the pixel a tiny square of neighbors. The Jacobian <code>J</code> tracks how that square changes on the sky. Its signed area scale, <code>det J</code>, falls to zero as one direction collapses. Across the fold, the corners come back in reverse order.</p>
+        <p>Lab 04 uses that sign change to narrow the search. Its index located four folds with just 41 traced rays at a tolerance of 0.001 in log distance.</p>
+        <a href="#map">Inspect the live map ↓</a>
+      </article>
+      <article>
+        <small>03 / The correction</small>
+        <h2>The extra angle was in the code.</h2>
+        <p>One more half turn should put the next fold about π away in log distance. Lab 04 measured an average near 3.19. We initially ruled out numerical error.</p>
+        <p>Lab 05 halved the integration step repeatedly. Near the photon sphere, small errors in orbital phase accumulate. The spacing inferred over the deepest interval converged to 3.165. On a shorter interval the reference result came within 0.1% of π.</p>
+        <a href="#numbers">Read the separate 59-collision audit ↓</a>
+      </article>
+      <article id="certificate">
+        <small>04 / Labs 06–07</small>
+        <h2>What can a pixel prove?</h2>
+        <p>For a nonrotating black hole, the total turning angle determines the image count. Its crossings at multiples of π locate the folds. The library can bound the count across a tile and tell a renderer where it needs multiple images.</p>
+        <p>Near a simple fold, <code>|det J|</code> shrinks linearly with distance. A model can fit the smooth emission separately from the sharp magnification factor <code>1 / |det J|</code>.</p>
+        <p>Try a narrower field. At the same 1,080 pixels, a smaller pixel pitch separates another pair of rings. This test certifies resolution under the lab’s camera model. It says nothing about the color of the gas.</p>
+        <label for="field">Field of view <output id="angle">2.00°</output></label>
+        <input id="field" type="range" min="0.1" max="2" value="2" step="0.01">
+        <p id="verdict" aria-live="polite"></p>
+        <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-07-certified-prediction.md">Read the certificate experiment ↗</a>
+      </article>
+    </div>
+  </section>
   <!-- ------------------------------------------------------- instrument -->
   <section class="hero" id="instrument">
     <div class="wrap">
@@ -110,7 +151,7 @@
 
         <div class="stage">
           <canvas id="view" aria-label="A Schwarzschild black hole lensing a procedural sky, rendered from a numerically integrated geodesic map"></canvas>
-          <p class="stage__hint"><span>drag</span> to orbit · <span>scroll</span> to move the camera</p>
+          <p class="stage__hint"><span>drag</span> to orbit · <span>shift + scroll</span> to move the camera</p>
         </div>
       </div>
 
@@ -325,7 +366,7 @@
             </tbody>
           </table>
           <p class="mini-p">
-            The gaps come out at <code>π</code> to within 2 %. Each fold costs one more half-orbit,
+            These are the original Lab 04 estimates. Lab 05 found a step-size bias in the deepest gap. Each fold costs one more half-orbit,
             which is why the ladder is geometric in <code>b</code> and even in <code>u</code>.
           </p>
         </div>
@@ -419,7 +460,11 @@ python scripts/animation_space_light.py    # the plate, from the integrator</cod
         <div class="links">
           <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-01-batching.md">Lab 01 — what batching buys</a>
           <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-02-c-kernel.md">Lab 02 — the C kernel and the flags</a>
+          <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/lab/lab03_animate.py">Lab 03 — lockstep animation</a>
           <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-04-fold-index.md">Lab 04 — the fold index</a>
+          <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-05-veach.md">Lab 05 — sampling and phase error</a>
+          <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-06-blind-folds.md">Lab 06 — detector limits</a>
+          <a href="#certificate">Lab 07 — test the certificate ↑</a>
           <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/docs/design.md">Design — modules and failure modes</a>
         </div>
       </div>
@@ -447,14 +492,15 @@ python scripts/animation_space_light.py    # the plate, from the integrator</cod
   </footer>
 
 <script type="module">
-  import { mount, chrome } from './assets/lens.js';
+  import { mount, chrome } from './assets/lens.js?v=flight';
   const motion = document.querySelector('#motion');
   function setMotion(paused) {
     document.querySelector('.opening').classList.toggle('paused', paused);
-    motion.textContent = paused ? '▷  Play motion' : 'Ⅱ  Pause motion';
+    motion.textContent = paused ? 'Play motion' : 'Pause motion';
   }
   setMotion(matchMedia('(prefers-reduced-motion: reduce)').matches);
   motion.onclick = () => setMotion(!motion.closest('.opening').classList.contains('paused'));
+  import './assets/flight.js';
   chrome();
   mount();
 </script>
