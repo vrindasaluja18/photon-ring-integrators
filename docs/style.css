@@ -580,3 +580,43 @@ h2 em {font-style:normal}
  .python pre {font-size:14px}
  .lesson {width:100%}
 }
+
+.explain {max-width:980px;padding-block:64px}
+.explain + .explain {border-top:1px solid var(--line)}
+.explain h2 {max-width:none}
+.explain p {max-width:785px;margin:18px 0}
+.explain a {color:var(--ion);text-underline-offset:5px}
+.explain h3,.python h3 {font:700 22px/1.25 var(--display);color:var(--text)}
+.comparison {display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:32px}
+.comparison figure,.tile-demo {background:#f6f8fc;border-radius:16px;padding:24px}
+.comparison figure {text-align:center}
+.comparison svg {width:100%;margin:12px auto}
+.comparison text {text-anchor:middle;font:600 16px var(--sans);fill:var(--text)}
+.comparison figcaption {font:14px var(--mono)}
+.scrub {display:flex;align-items:center;gap:20px;padding:20px 0 8px}
+.scrub input {flex:1;min-width:0;accent-color:var(--ion)}
+.scrub button {font:600 15px var(--sans);cursor:pointer;border:0;border-radius:22px;padding:11px 17px;color:var(--ion);background:#edf3ff}
+#replay {background:var(--ion);color:white;min-width:90px}
+.tile-demo {margin:30px 0;padding:30px}
+.tile-demo .choices {margin:0}
+.tile-demo p {margin-bottom:0}
+.ruler {position:relative;display:grid;grid-template-columns:42.78% 1fr;background:linear-gradient(to right,#e6eeff 42.78%,#e6ebf1 42.78%);margin:64px 0 28px;text-align:center;color:var(--text);padding:20px 0}
+.ruler span {position:relative;font-weight:600}
+.ruler i {position:absolute;left:42.78%;transform:translateX(-50%);top:-35px;white-space:nowrap;font:15px var(--mono);color:#b43721}
+.ruler:after {content:"";position:absolute;left:42.78%;top:-10px;bottom:-10px;border-left:2px dashed #ce4837}
+.band {position:absolute;inset-block:0;width:40%;border:2px solid var(--ion);background:#2456d512}
+@media(prefers-reduced-motion:no-preference){.band {transition:left .35s ease}}
+@media(max-width:660px){
+ .explain {padding-block:40px}
+ .comparison {gap:6px}
+ .comparison figure {padding:14px 4px}
+ .comparison h3 {font-size:15px;min-height:40px}
+ .comparison figcaption {font-size:12px}
+ .comparison svg {margin:4px auto 12px}
+ .comparison text {font-size:22px}
+ .scrub {gap:9px}
+ .scrub button,.tile-demo button {font-size:13px;padding:9px 11px}
+ #replay {min-width:70px}
+ .tile-demo {padding:16px}
+ .nav a {font-size:11px}
+}

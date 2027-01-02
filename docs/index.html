@@ -7,7 +7,7 @@
 <meta name="description" content="A Schwarzschild lens rendered live in the browser, with its Jacobian: folds where det J changes sign, sheets where the map repeats. A ray tracer that reports its own blind spots.">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23FFFFFF'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='none' stroke='%232153CE' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%232153CE'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=guide">
+<link rel="stylesheet" href="style.css?v=fold">
 </head>
 <body>
 
@@ -21,10 +21,10 @@
       Photon Ring
     </a>
     <nav class="nav" aria-label="Sections">
+      <a href="#tile">Certificates</a>
       <a href="#map">Sky atlas</a>
       <a href="#flight">Physics</a>
       <a href="#instrument">Simulator</a>
-      <a href="#labs">Lab</a>
       <a href="#python">Python</a>
     </nav>
     <a class="gh" href="https://github.com/vrindasaluja18/photon-ring-integrators">GitHub <span aria-hidden="true">↗</span></a>
@@ -38,16 +38,67 @@
   <section class="opening wrap" id="objects">
     <h1>Photon Ring Integrators</h1>
     <p class="summary">An open-source Python library for tracing light around a black hole and measuring how gravity stretches, flips and repeats an image.</p>
-    <div class="actions"><a href="#map">Try the sky atlas ↓</a><a href="#python">Use in Python</a></div>
+    <div class="actions"><a href="#fold">See a fold ↓</a><a href="#python">Use in Python</a></div>
     <figure class="overview">
       <canvas id="paths" width="2000" height="720" aria-label="Light paths around a nonrotating black hole"></canvas>
       <figcaption><span><b>Blue</b> rays escape. <strong>Coral</strong> rays fall into the black hole. Dots show direction, not travel time.</span><button id="motion">Pause animation</button></figcaption>
     </figure>
   </section>
-  <section class="wrap purpose">
-    <h2>What we built</h2>
-    <div><p>We built a ray tracer for a nonrotating black hole. For each camera pixel, it follows a light path backwards to find which part of the sky you see. Some paths end at the horizon.</p>
-    <p>We also trace how the path changes when you move the camera aim slightly. That tells you where an image flips, where to spend extra rays in a render and which rings are too close for a camera to separate.</p></div>
+  <section id="fold" class="wrap explain">
+    <h2>What does one ray leave out?</h2>
+    <p>A basic camera ray tells you which point on the sky a pixel sees. Photon Ring Integrators also tracks where nearby rays land. That extra information reveals when the image flips.</p>
+    <div class="comparison">
+      <figure>
+        <h3>One ray</h3>
+        <svg viewBox="0 0 320 170" aria-label="The central ray lands on one point on the sky" role="img">
+          <path d="M20 85H300M160 10V160" stroke="#ccd5e7" stroke-dasharray="4 4"/>
+          <circle cx="160" cy="85" r="6" fill="#142441"/>
+        </svg>
+        <figcaption>We know where the center lands.</figcaption>
+      </figure>
+      <figure>
+        <h3>One ray and its neighbors</h3>
+        <svg viewBox="0 0 320 170" role="img" aria-label="A square of neighboring rays collapses to a line and flips. A and B exchange places.">
+          <path d="M20 85H300M160 10V160" stroke="#ccd5e7" stroke-dasharray="4 4"/>
+          <g transform="translate(160 85)">
+            <g id="patch" stroke="currentColor" stroke-width="1.5">
+              <rect x="-60" y="-60" width="120" height="120" fill="currentColor" fill-opacity=".1"/>
+              <path d="M-30 -60V60M0 -60V60M30 -60V60M-60 -30H60M-60 0H60M-60 30H60" fill="none"/>
+            </g>
+            <path id="crease" d="M0 -60V60" stroke="#142441" stroke-width="3"/>
+            <g id="edgeA"><circle r="5" fill="#2456d5"/><text x="-14" y="-10">A</text></g>
+            <g id="edgeB"><circle r="5" fill="#ce4837"/><text x="14" y="24">B</text></g>
+            <circle r="6" fill="#142441"/>
+          </g>
+        </svg>
+        <figcaption id="orientation"></figcaption>
+      </figure>
+    </div>
+    <div class="scrub">
+      <button id="replay">Play</button>
+      <input aria-label="Move across the fold" type="range" id="crossing" min="-100" max="100" value="-100">
+      <button id="freeze">Show the fold</button>
+    </div>
+    <p>Watch A and B switch places. At the <strong>fold</strong>, the square shrinks to a line. Its signed area scale, <code>det J</code>, reaches zero and then changes sign. This simplified view keeps the center fixed so you can see the change in orientation.</p>
+    <a href="#instrument">Try the fold mask in the simulator ↓</a>
+  </section>
+  <section class="wrap explain" id="tile">
+    <h2>What can we certify?</h2>
+    <p>Suppose you’re rendering a small strip of pixels near the ring. Can you use the same number of image layers across the whole strip? Choose a strip below to see what the library can tell you before you render it.</p>
+    <div class="tile-demo">
+      <div class="choices" id="regions"><button>Inner strip</button><button>Across the fold</button><button>Outer strip</button></div>
+      <div class="ruler" aria-hidden="true">
+        <div class="band"></div>
+        <span>2 images</span><span>1 image</span>
+        <i>Fold ≈ 5.357</i>
+      </div>
+      <div aria-live="polite">
+        <h3 id="answer"></h3>
+        <p id="decision"></p>
+      </div>
+    </div>
+    <p>Here <code>b</code> measures the ray’s offset in units of black hole mass. For this nonrotating model, the turning angle decreases as <code>b</code> increases outside the shadow. That lets the library bound the image count for the entire strip by checking its edges. This certificate covers the geometry. The scene still supplies the color and brightness.</p>
+    <a href="#python">Run the strip test in Python ↓</a>
   </section>
   <section class="atlas-room" id="map">
     <div class="wrap">
@@ -86,21 +137,9 @@
         </div>
       </article>
       <article>
-        <figure class="scope"><canvas width="1200" height="1000" aria-label="A grid flipping orientation at a fold"></canvas><figcaption></figcaption></figure>
-        <div class="lesson">
-        <small>02 / The fold</small>
-        <h2>Watch a pixel turn <em>inside out.</em></h2>
-        <p>Give the pixel a tiny square of neighbors. The Jacobian <code>J</code> tracks how that square changes on the sky. Its signed area scale, <code>det J</code>, falls to zero as one direction collapses. Across the fold, the corners come back in reverse order.</p>
-        <p>Watch the density reading. Squeeze the same samples into half the area and their density doubles. When several paths land on the same patch, add the contribution from each sheet.</p>
-        <p>Use the sign to spot where a texture will flip. For a reliable ring position, repeat the trace with half the step size. Lab 05 shows how a coarse step can shift the apparent ring.</p>
-        <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-05-veach.md">See the step-size experiment ↗</a>
-        <a href="https://github.com/vrindasaluja18/photon-ring-integrators/blob/main/results/lab-08-transport.md">Explore density in Lab 08 ↗</a>
-        </div>
-      </article>
-      <article>
         <figure class="scope"><canvas width="1200" height="1000" aria-label="Finding folds with 64 samples"></canvas><figcaption></figcaption></figure>
         <div class="lesson">
-        <small>03 / Lab 04</small>
+        <small>02 / Lab 04</small>
         <h2>Spend your rays where the sky <em>folds.</em></h2>
         <p>Suppose you have 64 rays to find the thin rings in a render. Spread them evenly across the screen and most land far from the shadow.</p>
         <p>Move the slider to pack more rays near the rim. The coral marks show three folds from Lab 04. Each blue band marks a sign change. A wide band can hide several folds, so narrow it before placing your next ray.</p>
@@ -113,7 +152,7 @@
       <article id="certificate">
         <figure class="scope"><canvas width="1200" height="1000" aria-label="Resolvable ring orders"></canvas><figcaption></figcaption></figure>
         <div class="lesson">
-        <small>04 / Labs 06–07</small>
+        <small>03 / Labs 06–07</small>
         <h2>Which rings can your camera <em>see?</em></h2>
         <p>For a nonrotating black hole, the total turning angle determines the image count. Its crossings at multiples of π locate the folds. The library can bound the count across a tile and tell a renderer where it needs multiple images.</p>
         <p>Near a simple fold, <code>|det J|</code> shrinks linearly with distance. A model can fit the smooth emission separately from the sharp magnification factor <code>1 / |det J|</code>.</p>
@@ -202,9 +241,17 @@
   </section>
 
   <section id="python" class="wrap python">
-    <h2>Trace a ray in Python</h2>
+    <h2>Check a strip in Python</h2>
     <p>Install the library from GitHub in a terminal with Git and Python available. The package is named <code>photon-ring</code> and you import it as <code>prt</code>.</p>
-    <pre><code>python -m pip install "photon-ring @ git+https://github.com/vrindasaluja18/photon-ring-integrators"</code></pre>
+    <pre><code>python -m pip install "photon-ring[scipy] @ git+https://github.com/vrindasaluja18/photon-ring-integrators"</code></pre>
+    <p>Try the strip that crosses the fold. The two edge counts tell you which side needs the extra layer.</p>
+    <pre><code>from prt import certify
+
+lo, hi = 5.30, 5.40
+print(certify.count_images([lo, hi]))   # [2 1]
+print(certify.crosses_fold(lo, hi))     # True</code></pre>
+    <p>Change the bounds to <code>5.40, 5.50</code>. Both counts are 1 and the fold test returns <code>False</code>.</p>
+    <h3>Inspect one ray</h3>
     <p>Run this example in Python. The first argument sets the impact parameter, which controls how closely the ray passes the black hole. Try changing it from 6 to 8.</p>
     <pre><code>import prt
 
@@ -233,7 +280,7 @@ print(ray["folds"], ray["detJ"])</code></pre>
   </footer>
 
 <script type="module">
-  import { mount, chrome } from './assets/lens.js?v=guide';
+  import { mount, chrome } from './assets/lens.js?v=fold';
   const motion = document.querySelector('#motion');
   function setMotion(paused) {
     document.querySelector('.opening').classList.toggle('paused', paused);
@@ -241,8 +288,9 @@ print(ray["folds"], ray["detJ"])</code></pre>
   }
   setMotion(matchMedia('(prefers-reduced-motion: reduce)').matches);
   motion.onclick = () => setMotion(!motion.closest('.opening').classList.contains('paused'));
-  import './assets/flight.js?v=guide';
-  import './assets/atlas.js?v=guide';
+  import './assets/flight.js?v=fold';
+  import './assets/atlas.js?v=fold';
+  import './assets/fold.js';
   chrome();
   mount();
 </script>

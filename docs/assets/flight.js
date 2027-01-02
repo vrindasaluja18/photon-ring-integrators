@@ -1,4 +1,4 @@
-import { tracePhi } from './lens.js?v=guide';
+import { tracePhi } from './lens.js?v=fold';
 
 const $ = selector => document.querySelector(selector);
 const hero = $('.opening');
@@ -66,7 +66,7 @@ const contexts = scopes.map(el=>{
   return c;
 });
 let ctx;
-const captions = ['Schwarzschild ray paths  /  camera at 12 M','Local footprint  /  schematic','Lab 04  /  sign changes in log distance','Lab 07  /  D = 800 M   ·   1080 px'];
+const captions = ['Schwarzschild ray paths  /  camera at 12 M','Lab 04  /  sign changes in log distance','Lab 07  /  D = 800 M   ·   1080 px'];
 const rays = [2,3.4,4.3,4.9,5.15,5.19,5.197,5.21,5.27,5.4,5.7,6.2,7,8,9,10,11].map(b=>{
   const path = [];
   const result = tracePhi(12, Math.asin(b*Math.sqrt(1-2/12)/12), (phi,r)=>{
@@ -108,23 +108,6 @@ function trace(p) {
   label('CAMERA',26,282);
   label('CAPTURE',35,470,pink);
   label('ESCAPE',490,470,blue);
-}
-function fold(p) {
-  const scale=Math.cos(Math.PI*p);
-  const xy=(i,j)=>[300+i*34+j*9,242+j*32*scale-i*6*scale];
-  const color=scale>0?blue:pink;
-  for(let i=-5;i<=5;i++) {
-    line([xy(i,-5),xy(i,5)],color,1.4);
-    line([xy(-5,i),xy(5,i)],color,1.4);
-  }
-  for (const j of [-5,5]) {
-    const [x,y]=xy(-5,j);
-    dot(x,y,7,white);
-    label(j<0?'A':'B',x-25,y+5);
-  }
-  label("det J = "+scale.toFixed(3),62,471,color,18);
-  const density=Math.abs(scale)<.001?"over 1000×":(1/Math.abs(scale)).toFixed(2)+"×";
-  label("Density "+density,313,471,white,18);
 }
 // Interpolate between screen-uniform and log-uniform sampling, showing
 // sign changes reconstructed from the three Lab 04 roots inside this window.
@@ -193,10 +176,10 @@ function tick(now){
     scopes.forEach((scope,i)=>{
       const rect=scope.getBoundingClientRect();
       if(rect.bottom<0 || rect.top>innerHeight)return;
-      const p=paused || i>=2 ? 1 : clamp((innerHeight-rect.top)/(rect.height*.85+innerHeight*.32));
+      const p=paused || i>=1 ? 1 : clamp((innerHeight-rect.top)/(rect.height*.85+innerHeight*.32));
       ctx=contexts[i];
       ctx.clearRect(0,0,600,500);
-      [trace,fold,sampling,certificate][i](p);
+      [trace,sampling,certificate][i](p);
     });
     dirty=false;
   }

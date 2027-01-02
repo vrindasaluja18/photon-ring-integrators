@@ -1,4 +1,4 @@
-import {tracePhi} from './lens.js?v=guide';
+import {tracePhi} from './lens.js?v=fold';
 
 const el = id => document.getElementById(id);
 const camera = el('camera'), sky = el('sky');
